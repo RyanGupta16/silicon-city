@@ -22,8 +22,16 @@
 - Security: `npm audit` 5 highs = one advisory (braces, GHSA-vfj7-8cjw-p6xm) via eslint-config-next → fast-glob.
   Dev/lint-only, never shipped; no patched braces exists; `audit fix --force` would downgrade to Next 14 config. Accepted.
 
-## Next: M2 Light
-Palette pass (accents, ground, copper), bloom tuning, fog, grain; screenshot review with Ryan.
+## M2 Light — done (2026-10-17)
+- `src/scene/palettes.ts`: Spectrum / Copper & Signal / Cold Silicon. **Ryan chose Copper & Signal** (default) and
+  the current glow/grain level. Others kept for `?palette=` comparison only. CSS tokens in `globals.css` mirror it.
+- Shaders read palette uniforms (uCopper, uSignal, uBody, uGround, uAccent[7]). Rare "hot" cells/windows in signal
+  colour for sparkle; comet-tailed pulses, ~55% of local traces active, per-trace direction; copper light spill off the die edge.
+- Post: Bloom (0.85 threshold, 1.5 intensity, mipmap) → AgX tone mapping → film grain (Noise, screen 0.35) → vignette.
+- Gotcha: `active` is a reserved GLSL word — shader failed silently except for console errors.
+
+## Next: M3 Camera
+Packaged chip (RG-2026 lid) → die → city dive on scroll; stations per district; reduced-motion path; fix mobile hero framing.
 
 ## Open issues
 - Screenshots work: Chrome installed (Homebrew). Serve `out/` on :4173 and use Playwright MCP.

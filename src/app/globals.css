@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
-/* Palette draft — finalised in M2. */
+/* Mirrors the "copper" scene palette (src/scene/palettes.ts), chosen in M2. */
 :root {
-  --wafer: #07050b;
+  --wafer: #06040a;
   --ink: #ece7f2;
   --muted: #8d849c;
-  --copper: #c8894a;
-  --pulse: #5fd4e8;
+  --copper: #c9813f;
+  --pulse: #6fe3f2;
 }
 
 @theme inline {

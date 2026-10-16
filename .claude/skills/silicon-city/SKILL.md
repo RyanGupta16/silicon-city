@@ -33,7 +33,7 @@ MARK XLVII (fork) and Hughes (frontend only, TailAdmin start, backend by Hughes 
   mobile-friendly. Sections: what it is · stack · the impressive parts · links/demo.
 - Live demos embedded where real: ECHO runs in-browser (ONNX).
 
-## Look (proposed — confirm in design phase before building)
+## Look (palette confirmed at M2: "Copper & Signal", `src/scene/palettes.ts`)
 - Ground: deep wafer black with a violet bias. Streets: copper/gold traces. Data: cool cyan pulses.
   One warm accent for "active/selected". Avoid acid-green-on-black and purple-blue gradient clichés.
 - Type: a technical display face (wide/condensed grotesk or mono with character) + a readable body face + mono for

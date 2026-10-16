@@ -4,12 +4,16 @@ import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { generateFloorplan } from "./floorplan";
+import type { Palette } from "./palettes";
 
-// Draft district accents (M4 gives each district its own identity).
-const ACCENTS = ["#5fd4e8", "#e8a25f", "#9d7bff", "#4fe0b0", "#ff7a8a", "#7fa8ff", "#f2d27a"];
-const FOG = new THREE.Color("#07050b");
 const FOG_DENSITY = 0.022;
 const uTime = { value: 0 }; // shared clock for all die shaders
+
+const common = /* glsl */ `
+  uniform vec3 uFog; uniform float uFogDensity; uniform float uTime;
+  uniform vec3 uCopper; uniform vec3 uSignal; uniform vec3 uBody; uniform vec3 uGround;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+`;
 
 const fogChunk = /* glsl */ `
   float fogF = 1.0 - exp(-pow(length(vWorld - cameraPosition) * uFogDensity, 2.0));
@@ -17,10 +21,6 @@ const fogChunk = /* glsl */ `
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-`;
-
-const hash = /* glsl */ `
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 `;
 
 // ---------- blocks (buildings + bond pads) ----------
@@ -36,52 +36,54 @@ const blockVert = /* glsl */ `
 `;
 
 const blockFrag = /* glsl */ `
-  uniform vec3 uAccent[7]; uniform vec3 uFog; uniform float uFogDensity; uniform float uTime;
+  uniform vec3 uAccent[7];
+  ${common}
   varying vec3 vLocal; varying vec3 vNormal; varying vec3 vWorld; varying vec3 vSize; varying vec4 vData;
-  ${hash}
   void main() {
     int kind = int(vData.x + 0.5);
-    vec3 accent = kind == 3 ? vec3(0.95, 0.72, 0.38) : uAccent[int(vData.y + 0.5)];
-    vec3 copper = vec3(0.85, 0.5, 0.22);
-    vec3 col = vec3(0.024, 0.02, 0.036);
+    vec3 accent = kind == 3 ? uCopper * 1.2 : uAccent[int(vData.y + 0.5)];
+    vec3 col = uBody;
     vec3 p = vLocal * vSize; // y: 0..h, xz: centred
 
     if (vNormal.y > 0.5) {
-      // top face: routing grid, lit cells, glowing rim
+      // top face: routing grid, lit cells, rare hot cells, glowing rim
       vec2 e = 0.5 * vSize.xz - abs(p.xz);
       float rim = 1.0 - smoothstep(0.0, 0.04, min(e.x, e.y));
       float k = kind == 1 ? 10.0 : 4.0;
       vec2 g = abs(fract(vWorld.xz * k) - 0.5);
       float grid = smoothstep(0.44, 0.5, max(g.x, g.y));
-      col += (kind == 1 ? accent * 0.22 : copper * 0.12) * grid;
+      col += (kind == 1 ? accent * 0.2 : uCopper * 0.1) * grid;
       vec2 cell = floor(vWorld.xz * k);
-      float lit = step(0.94, hash(cell + vData.z * 17.0));
+      float h = hash(cell + vData.z * 17.0);
       float blink = 0.6 + 0.4 * sin(uTime * 1.5 + hash(cell) * 6.28);
-      col += accent * lit * blink * (1.0 - grid) * 0.9;
-      if (kind == 3) col = vec3(0.16, 0.1, 0.04) + accent * rim * 1.4;
+      col += accent * step(0.94, h) * blink * (1.0 - grid) * 0.8;
+      col += uSignal * step(0.992, h) * (1.0 - grid) * 2.4;
+      if (kind == 3) col = uCopper * 0.18 + accent * rim * 1.4;
       else col += accent * rim * 2.6;
     } else if (vNormal.y > -0.5) {
       // sides: metal-layer bands, windows on towers, bright top edge
       float shade = 0.55 + 0.45 * abs(dot(vNormal, normalize(vec3(0.6, 0.0, 0.8))));
       col *= shade;
       float band = smoothstep(0.44, 0.5, abs(fract(p.y * 6.0) - 0.5));
-      col += copper * band * 0.14;
+      col += uCopper * band * 0.12;
       if (kind == 0) {
         float u = abs(vNormal.x) > 0.5 ? vWorld.z : vWorld.x;
         vec2 wc = vec2(u * 7.0, p.y * 6.0);
         vec2 wf = abs(fract(wc) - 0.5);
-        float win = step(0.72, hash(floor(wc) + vData.z * 31.0)) * step(max(wf.x, wf.y * 1.4), 0.3);
-        col += accent * win * 0.75;
+        float wh = hash(floor(wc) + vData.z * 31.0);
+        float pane = step(max(wf.x, wf.y * 1.4), 0.3);
+        col += accent * step(0.76, wh) * pane * 0.6;
+        col += uSignal * step(0.993, wh) * pane * 2.2;
       }
       float topEdge = 1.0 - smoothstep(0.0, 0.03, vSize.y - p.y);
       col += accent * topEdge * 2.2;
-      col *= mix(0.35, 1.0, clamp(p.y / 0.6, 0.0, 1.0)); // fake ground AO
+      col *= mix(0.3, 1.0, clamp(p.y / 0.6, 0.0, 1.0)); // fake ground AO
     }
     ${fogChunk}
   }
 `;
 
-// ---------- traces (streets), with travelling data pulses ----------
+// ---------- traces (streets), with comet-shaped data pulses ----------
 const traceVert = /* glsl */ `
   attribute vec3 aTrace; // level, length, phase
   varying vec3 vWorld; varying vec3 vTrace; varying float vAlong;
@@ -93,17 +95,19 @@ const traceVert = /* glsl */ `
 `;
 
 const traceFrag = /* glsl */ `
-  uniform vec3 uFog; uniform float uFogDensity; uniform float uTime;
+  ${common}
   varying vec3 vWorld; varying vec3 vTrace; varying float vAlong;
   void main() {
     bool bus = vTrace.x < 0.5;
-    vec3 copper = vec3(0.85, 0.5, 0.22);
-    vec3 col = copper * (bus ? 0.9 : 0.35);
-    float speed = bus ? 3.0 : 1.4;
-    float spacing = bus ? 6.0 : 3.5;
-    float d = fract((vAlong - uTime * speed) / spacing + vTrace.z);
-    float pulse = smoothstep(0.9, 1.0, d) * step(d, 0.999);
-    col += vec3(0.37, 0.83, 0.91) * pulse * (bus ? 3.0 : 1.6);
+    vec3 col = uCopper * (bus ? 0.8 : 0.3);
+    // only some local traces carry traffic; direction varies per trace
+    float busy = bus ? 1.0 : step(0.45, hash(vec2(vTrace.z, 3.1)));
+    float dir = hash(vec2(vTrace.z, 7.7)) > 0.5 ? 1.0 : -1.0;
+    float speed = bus ? 3.2 : 1.6;
+    float spacing = bus ? 7.0 : 4.0;
+    float d = fract((dir * vAlong - uTime * speed) / spacing + vTrace.z);
+    float comet = pow(d, bus ? 10.0 : 14.0) * smoothstep(1.0, 0.985, d);
+    col += uSignal * comet * busy * (bus ? 4.0 : 2.2);
     ${fogChunk}
   }
 `;
@@ -119,40 +123,44 @@ const groundVert = /* glsl */ `
 `;
 
 const groundFrag = /* glsl */ `
-  uniform vec3 uFog; uniform float uFogDensity; uniform float uHalf;
+  uniform float uHalf;
+  ${common}
   varying vec3 vWorld;
   void main() {
     vec2 p = vWorld.xz;
-    float inside = step(max(abs(p.x), abs(p.y)), uHalf);
-    vec3 col = mix(vec3(0.012, 0.01, 0.018), vec3(0.03, 0.022, 0.045), inside);
+    float edge = max(abs(p.x), abs(p.y)) - uHalf; // <0 inside the die
+    float inside = step(edge, 0.0);
+    vec3 col = mix(uFog * 1.4, uGround, inside);
     vec2 g = abs(fract(p * 2.0) - 0.5);
-    col += vec3(0.25, 0.18, 0.4) * smoothstep(0.47, 0.5, max(g.x, g.y)) * 0.05 * inside;
+    col += uCopper * smoothstep(0.47, 0.5, max(g.x, g.y)) * 0.03 * inside;
+    col += uCopper * exp(-max(edge, 0.0) * 0.9) * 0.08 * (1.0 - inside); // light spill off the die
     ${fogChunk}
   }
 `;
 
 const box = () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+const lin = (hex: string) => new THREE.Color(hex);
 
-export default function Die({ seed }: { seed: number }) {
+export default function Die({ seed, palette }: { seed: number; palette: Palette }) {
   const plan = useMemo(() => generateFloorplan(seed), [seed]);
   const blocksRef = useRef<THREE.InstancedMesh>(null);
   const tracesRef = useRef<THREE.InstancedMesh>(null);
   const blockCount = plan.blocks.length + plan.pads.length;
 
-  const shared = useMemo(
-    () => ({
-      uFog: { value: FOG },
+  const materials = useMemo(() => {
+    const shared = {
+      uFog: { value: lin(palette.wafer) },
       uFogDensity: { value: FOG_DENSITY },
       uTime,
-    }),
-    [],
-  );
-
-  const materials = useMemo(() => {
+      uCopper: { value: lin(palette.copper) },
+      uSignal: { value: lin(palette.signal) },
+      uBody: { value: lin(palette.body) },
+      uGround: { value: lin(palette.ground) },
+    };
     const blocks = new THREE.ShaderMaterial({
       vertexShader: blockVert,
       fragmentShader: blockFrag,
-      uniforms: { ...shared, uAccent: { value: ACCENTS.map((c) => new THREE.Color(c)) } },
+      uniforms: { ...shared, uAccent: { value: palette.accents.map(lin) } },
     });
     const traces = new THREE.ShaderMaterial({ vertexShader: traceVert, fragmentShader: traceFrag, uniforms: shared });
     const ground = new THREE.ShaderMaterial({
@@ -161,7 +169,7 @@ export default function Die({ seed }: { seed: number }) {
       uniforms: { ...shared, uHalf: { value: plan.size / 2 } },
     });
     return { blocks, traces, ground };
-  }, [shared, plan.size]);
+  }, [palette, plan.size]);
 
   const geometries = useMemo(() => {
     const blocks = box();
