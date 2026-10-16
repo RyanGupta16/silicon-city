@@ -30,7 +30,7 @@
 - Post: Bloom (0.85 threshold, 1.5 intensity, mipmap) → AgX tone mapping → film grain (Noise, screen 0.35) → vignette.
 - Gotcha: `active` is a reserved GLSL word — shader failed silently except for console errors.
 
-## M3 Camera — built (2026-10-17), awaiting Ryan's review
+## M3 Camera — done (2026-10-17), Ryan approved the flow
 - Stations (`src/scene/stations.ts`): every `[data-station]` section is a stop; a station is "reached" when the
   section centre crosses the viewport centre. Order: package → floorplan → d0..d6 → about → contact.
 - `src/scene/CameraRig.tsx`: poses per key (districts: close, varied angle, ≥5 high so it clears towers),
@@ -46,10 +46,29 @@
   read camera from `useFrame` state, let each component animate its own refs.
 - Screens: `.playwright-mcp/m3-*.jpeg` (desktop: package, lift35, floorplan, d0, d3, about, contact; mobile; reduced).
 
-## Next: M4 Districts
-Per-project identity (shape language, label in scene), hotspots → `/work/[slug]`.
+## M4 Districts — done (2026-10-17), per Ryan's brief
+Brief: the visited project must outshine, look like its project, explain itself, link out, and clicking it goes
+"deeper into the universe" to a detail page.
+- Content (`src/content/projects.ts`) rewritten from the repos: summary, problem, built[], metrics[], stack,
+  credit, `live`/`repo` (public repos only; vigiledev + nexus repos are private → no GitHub link).
+- Spotlight: `rigState.focus[7]` (rig) → damped `uFocus`/`uDim` uniforms; focused district ×1.7, others ×0.25,
+  traces/ground dim too.
+- Signatures (GLSL `signature()` in Die.tsx, blocks + ground): RecoverOps decision sweep · VigileAI sealed
+  perimeter + audit packet · ECHO firing neurons · MARK XLVII sound ripples · NEXUS frames streaming up walls ·
+  Hughes radar sweep · PlacementIQ boot sequence.
+- Canvas + HUD moved to the root layout → persists across navigation. `/work/[slug]` sections `w-hero`/`w-body`
+  resolve to `w{i}-hero` (rooftop view) / `w{i}-body` (pulled back, slow orbit). Entering = one continuous flight.
+- Hotspots: clicking any building enters its district (cursor: pointer). Layering: canvas `z-0`, `main`
+  `relative z-10 pointer-events-none`, panels `pointer-events-auto`.
+- Home cards: summary, stack, ENTER DISTRICT, LIVE ↗ / GITHUB ↗ (or PRIVATE BUILD). Case study = datasheet:
+  overview, problem, what I built, characteristics, stack, credit, links, NEXT district. Back link → `/#d{i}`.
+
+## Next: M5 Pages
+About + contact copy, ECHO live demo embed, Latent Space moment in Neural Core.
 
 ## Open issues
+- Ryan to confirm: NEXUS has a "Group23" report in the repo — credit teammates? (all 34 commits are Ryan's).
+- Ryan to verify case-study facts (written from READMEs/specs; VigileAI AI modules may be partly in progress).
 - Screenshots work: Chrome installed (Homebrew). Serve `out/` on :4173 and use Playwright MCP.
 - Project copy is minimal (from memory notes); flesh out highlights/stack per repo in M5.
 - Fonts (Geist) and palette in `globals.css` are placeholders until M2.

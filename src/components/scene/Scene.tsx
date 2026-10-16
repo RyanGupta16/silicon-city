@@ -23,15 +23,15 @@ function readParams() {
   };
 }
 
-export default function Scene() {
+export default function Scene({ work, onEnter }: { work: number; onEnter: (district: number) => void }) {
   const { seed, palette, post } = useMemo(() => readParams(), []);
   const plan = useMemo(() => generateFloorplan(seed), [seed]);
   return (
     <Canvas flat dpr={[1, 2]} camera={{ position: [0, 30, 31], fov: 38 }}>
       <color attach="background" args={[palette.wafer]} />
-      <Die plan={plan} palette={palette} />
+      <Die plan={plan} palette={palette} onEnter={onEnter} />
       <Package palette={palette} />
-      <CameraRig plan={plan} />
+      <CameraRig plan={plan} work={work} />
       {post && (
         <EffectComposer>
           <Bloom mipmapBlur luminanceThreshold={0.85} luminanceSmoothing={0.2} intensity={1.5} radius={0.8} />

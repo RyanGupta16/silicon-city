@@ -23,8 +23,9 @@ export function readStations(): StationState {
   return { keys, index, frac: tops[0] > playhead ? 0 : frac };
 }
 
-// Written by the camera rig every frame, read by the HUD (outside the canvas).
-export const rigState = { key: "package", x: 0, z: 0, progress: 0, lift: 0 };
+// Written by the camera rig every frame; read by the HUD, the lid and the die shaders.
+// `focus[i]` is how much district i is in the spotlight (0..1).
+export const rigState = { key: "package", x: 0, z: 0, progress: 0, lift: 0, focus: new Float32Array(7) };
 
 export const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;

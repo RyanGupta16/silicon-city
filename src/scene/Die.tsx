@@ -1,18 +1,60 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { type ThreeEvent, useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Floorplan } from "./floorplan";
 import type { Palette } from "./palettes";
+import { rigState } from "./stations";
 
 const FOG_DENSITY = 0.022;
-const uTime = { value: 0 }; // shared clock for all die shaders
+// Shared, per-frame uniforms (module scope so the React Compiler lets us mutate them).
+const uTime = { value: 0 };
+const uFocus = { value: [0, 0, 0, 0, 0, 0, 0] };
+const uDim = { value: 0 };
 
 const common = /* glsl */ `
   uniform vec3 uFog; uniform float uFogDensity; uniform float uTime;
   uniform vec3 uCopper; uniform vec3 uSignal; uniform vec3 uBody; uniform vec3 uGround;
+  uniform vec4 uDist[7]; uniform float uFocus[7]; uniform float uDim;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+  // Each district's signature motif, tied to what its project does. Returns emission strength.
+  // top = 1 on rooftops, 0 on walls and the ground.
+  float signature(int id, vec3 w, float top) {
+    vec4 r = uDist[id];
+    vec2 q = w.xz - r.xy;
+    float size = max(r.z, r.w);
+    float t = uTime;
+    if (id == 0) { // RecoverOps: a decision sweep crossing the ranked blocks
+      float pos = fract(t * 0.22) * 1.6 - 0.3;
+      return exp(-pow((q.x / r.z + 0.5 - pos) * 9.0, 2.0)) * (0.3 + top * 1.4);
+    }
+    if (id == 1) { // VigileAI: sealed perimeter with an audit packet circling it
+      vec2 e = r.zw * 0.5 - abs(q);
+      float wall = exp(-abs(min(e.x, e.y) + 0.12) * 26.0);
+      float packet = pow(fract(atan(q.y, q.x) / 6.2832 + 0.5 - t * 0.12), 30.0);
+      return wall * (1.4 + 4.0 * packet) * (1.0 - top * 0.5);
+    }
+    if (id == 2) { // ECHO: neurons firing across the core
+      vec2 cell = floor(w.xz * 4.0);
+      return step(0.86, hash(cell + floor(t * 5.0 + hash(cell) * 3.0))) * top * 1.6;
+    }
+    if (id == 3) { // MARK XLVII: sound waves rippling out from the hub
+      float d = length(q);
+      return smoothstep(0.9, 1.0, fract(d * 0.7 - t * 0.6)) * (1.0 - smoothstep(size * 0.3, size * 0.65, d)) * 1.4;
+    }
+    if (id == 4) { // NEXUS: video frames streaming up the towers
+      return smoothstep(0.85, 1.0, fract(w.y * 1.3 - t * 1.2)) * (1.0 - top) * 1.6;
+    }
+    if (id == 5) { // Hughes: radar sweep over the modem
+      float a = atan(q.y, q.x) / 6.2832 + 0.5;
+      return pow(fract(a - t * 0.25), 22.0) * (1.0 - smoothstep(size * 0.45, size * 0.62, length(q))) * (0.25 + top * 1.6);
+    }
+    // PlacementIQ: boot sequence, rows lighting up in reading order
+    vec2 uv = q / r.zw + 0.5;
+    return step(floor(uv.y * 8.0) + uv.x, fract(t * 0.1) * 9.0) * top * 0.8;
+  }
 `;
 
 const fogChunk = /* glsl */ `
@@ -41,9 +83,11 @@ const blockFrag = /* glsl */ `
   varying vec3 vLocal; varying vec3 vNormal; varying vec3 vWorld; varying vec3 vSize; varying vec4 vData;
   void main() {
     int kind = int(vData.x + 0.5);
-    vec3 accent = kind == 3 ? uCopper * 1.2 : uAccent[int(vData.y + 0.5)];
+    int district = int(vData.y + 0.5);
+    vec3 accent = kind == 3 ? uCopper * 1.2 : uAccent[district];
     vec3 col = uBody;
     vec3 p = vLocal * vSize; // y: 0..h, xz: centred
+    float top = step(0.5, vNormal.y);
 
     if (vNormal.y > 0.5) {
       // top face: routing grid, lit cells, rare hot cells, glowing rim
@@ -79,6 +123,15 @@ const blockFrag = /* glsl */ `
       col += accent * topEdge * 2.2;
       col *= mix(0.3, 1.0, clamp(p.y / 0.6, 0.0, 1.0)); // fake ground AO
     }
+
+    // Spotlight: the focused district outshines, the rest of the die dims.
+    if (kind == 3) {
+      col *= mix(1.0, 0.5, uDim);
+    } else {
+      float f = uFocus[district];
+      col *= mix(1.0, mix(0.25, 1.7, f), uDim);
+      col += uSignal * signature(district, vWorld, top) * f;
+    }
     ${fogChunk}
   }
 `;
@@ -108,6 +161,7 @@ const traceFrag = /* glsl */ `
     float d = fract((dir * vAlong - uTime * speed) / spacing + vTrace.z);
     float comet = pow(d, bus ? 10.0 : 14.0) * smoothstep(1.0, 0.985, d);
     col += uSignal * comet * busy * (bus ? 4.0 : 2.2);
+    col *= mix(1.0, 0.55, uDim);
     ${fogChunk}
   }
 `;
@@ -134,6 +188,13 @@ const groundFrag = /* glsl */ `
     vec2 g = abs(fract(p * 2.0) - 0.5);
     col += uCopper * smoothstep(0.47, 0.5, max(g.x, g.y)) * 0.03 * inside;
     col += uCopper * exp(-max(edge, 0.0) * 0.9) * 0.08 * (1.0 - inside); // light spill off the die
+    col *= mix(1.0, 0.6, uDim);
+    for (int i = 0; i < 7; i++) {
+      if (uFocus[i] < 0.01) continue;
+      vec2 q = abs(p - uDist[i].xy) - uDist[i].zw * 0.5;
+      if (max(q.x, q.y) > 0.4) continue;
+      col += uSignal * signature(i, vWorld, 0.0) * uFocus[i] * 0.7;
+    }
     ${fogChunk}
   }
 `;
@@ -141,7 +202,9 @@ const groundFrag = /* glsl */ `
 const box = () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
 const lin = (hex: string) => new THREE.Color(hex);
 
-export default function Die({ plan, palette }: { plan: Floorplan; palette: Palette }) {
+type Props = { plan: Floorplan; palette: Palette; onEnter?: (district: number) => void };
+
+export default function Die({ plan, palette, onEnter }: Props) {
   const blocksRef = useRef<THREE.InstancedMesh>(null);
   const tracesRef = useRef<THREE.InstancedMesh>(null);
   const blockCount = plan.blocks.length + plan.pads.length;
@@ -151,6 +214,9 @@ export default function Die({ plan, palette }: { plan: Floorplan; palette: Palet
       uFog: { value: lin(palette.wafer) },
       uFogDensity: { value: FOG_DENSITY },
       uTime,
+      uFocus,
+      uDim,
+      uDist: { value: plan.districts.map((r) => new THREE.Vector4(r.x + r.w / 2, r.z + r.d / 2, r.w, r.d)) },
       uCopper: { value: lin(palette.copper) },
       uSignal: { value: lin(palette.signal) },
       uBody: { value: lin(palette.body) },
@@ -168,7 +234,7 @@ export default function Die({ plan, palette }: { plan: Floorplan; palette: Palet
       uniforms: { ...shared, uHalf: { value: plan.size / 2 } },
     });
     return { blocks, traces, ground };
-  }, [palette, plan.size]);
+  }, [palette, plan]);
 
   const geometries = useMemo(() => {
     const blocks = box();
@@ -205,6 +271,7 @@ export default function Die({ plan, palette }: { plan: Floorplan; palette: Palet
       blocks.setMatrixAt(plan.blocks.length + i, m);
     });
     blocks.instanceMatrix.needsUpdate = true;
+    blocks.computeBoundingSphere();
 
     const traces = tracesRef.current!;
     plan.traces.forEach((t, i) => {
@@ -219,6 +286,14 @@ export default function Die({ plan, palette }: { plan: Floorplan; palette: Palet
 
   useFrame((_, dt) => {
     uTime.value = (uTime.value + dt) % 1000;
+    // Ease the spotlight toward the rig's focus weights.
+    const k = 1 - Math.exp(-dt * 4);
+    let max = 0;
+    for (let i = 0; i < 7; i++) {
+      uFocus.value[i] += (rigState.focus[i] - uFocus.value[i]) * k;
+      max = Math.max(max, uFocus.value[i]);
+    }
+    uDim.value = max;
   });
 
   useLayoutEffect(
@@ -229,13 +304,32 @@ export default function Die({ plan, palette }: { plan: Floorplan; palette: Palet
     [materials, geometries],
   );
 
+  // Buildings are hotspots: clicking a district enters it.
+  const districtOf = (e: ThreeEvent<PointerEvent | MouseEvent>) =>
+    e.instanceId !== undefined && e.instanceId < plan.blocks.length ? plan.blocks[e.instanceId].district : -1;
+
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} material={materials.ground}>
         <planeGeometry args={[plan.size * 4, plan.size * 4]} />
       </mesh>
       <instancedMesh ref={tracesRef} args={[geometries.traces, materials.traces, plan.traces.length]} frustumCulled={false} />
-      <instancedMesh ref={blocksRef} args={[geometries.blocks, materials.blocks, blockCount]} frustumCulled={false} />
+      <instancedMesh
+        ref={blocksRef}
+        args={[geometries.blocks, materials.blocks, blockCount]}
+        frustumCulled={false}
+        onClick={(e) => {
+          const d = districtOf(e);
+          if (d >= 0 && onEnter) {
+            e.stopPropagation();
+            onEnter(d);
+          }
+        }}
+        onPointerMove={(e) => {
+          document.body.style.cursor = onEnter && districtOf(e) >= 0 ? "pointer" : "";
+        }}
+        onPointerOut={() => (document.body.style.cursor = "")}
+      />
     </group>
   );
 }

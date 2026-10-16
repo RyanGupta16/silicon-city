@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Hud from "@/components/Hud";
+import SceneCanvas from "@/components/scene/SceneCanvas";
 import SmoothScroll from "@/components/SmoothScroll";
 import "./globals.css";
 
@@ -17,6 +19,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
       <body>
         <SmoothScroll />
+        <SceneCanvas />
+        <Hud />
         {children}
       </body>
     </html>
