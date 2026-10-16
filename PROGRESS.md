@@ -30,12 +30,29 @@
 - Post: Bloom (0.85 threshold, 1.5 intensity, mipmap) → AgX tone mapping → film grain (Noise, screen 0.35) → vignette.
 - Gotcha: `active` is a reserved GLSL word — shader failed silently except for console errors.
 
-## Next: M3 Camera
-Packaged chip (RG-2026 lid) → die → city dive on scroll; stations per district; reduced-motion path; fix mobile hero framing.
+## M3 Camera — built (2026-10-17), awaiting Ryan's review
+- Stations (`src/scene/stations.ts`): every `[data-station]` section is a stop; a station is "reached" when the
+  section centre crosses the viewport centre. Order: package → floorplan → d0..d6 → about → contact.
+- `src/scene/CameraRig.tsx`: poses per key (districts: close, varied angle, ≥5 high so it clears towers),
+  smoothstep between stations + exponential damping + idle sway. Framing via `camera.setViewOffset`
+  (subject right of copy on desktop, above it on portrait); portrait pulls the wide shots back 1.75×.
+- `src/scene/Package.tsx`: QFP-88 gold pins + canvas-etched lid ("RG-2026 · SILICON CITY · 7-CORE") on a tall block
+  hiding the city; lifts (quadratic), tilts and fades during package → floorplan.
+- `rigState` (module singleton) bridges canvas → HTML: `Hud.tsx` shows block part/name, target coords in µm,
+  scroll "scan chain" bar.
+- Home page: one panel per station (frosted card), floorplan list, per-district cards linking to `/work/[slug]`.
+- Reduced motion: no Lenis, hard cuts between stations masked by a 350 ms fade (`#scene-fade`), lid stays until cut.
+- Lint: React Compiler rules forbid mutating hook/prop values — keep per-frame scratch at module scope,
+  read camera from `useFrame` state, let each component animate its own refs.
+- Screens: `.playwright-mcp/m3-*.jpeg` (desktop: package, lift35, floorplan, d0, d3, about, contact; mobile; reduced).
+
+## Next: M4 Districts
+Per-project identity (shape language, label in scene), hotspots → `/work/[slug]`.
 
 ## Open issues
 - Screenshots work: Chrome installed (Homebrew). Serve `out/` on :4173 and use Playwright MCP.
 - Project copy is minimal (from memory notes); flesh out highlights/stack per repo in M5.
 - Fonts (Geist) and palette in `globals.css` are placeholders until M2.
-- Mobile hero text sits over busy blocks → needs a per-breakpoint camera framing / scrim (M3).
+- Moiré on fine rooftop grids at wide shots (floorplan on mobile) → fade grid by `fwidth` in M6.
+- Pulses/blinks still animate under reduced motion; consider freezing `uTime` (M6).
 - Screenshot tip: take Playwright screenshots in a separate turn after waiting; parallel calls fire before the canvas mounts.

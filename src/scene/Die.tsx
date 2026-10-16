@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { generateFloorplan } from "./floorplan";
+import type { Floorplan } from "./floorplan";
 import type { Palette } from "./palettes";
 
 const FOG_DENSITY = 0.022;
@@ -141,8 +141,7 @@ const groundFrag = /* glsl */ `
 const box = () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
 const lin = (hex: string) => new THREE.Color(hex);
 
-export default function Die({ seed, palette }: { seed: number; palette: Palette }) {
-  const plan = useMemo(() => generateFloorplan(seed), [seed]);
+export default function Die({ plan, palette }: { plan: Floorplan; palette: Palette }) {
   const blocksRef = useRef<THREE.InstancedMesh>(null);
   const tracesRef = useRef<THREE.InstancedMesh>(null);
   const blockCount = plan.blocks.length + plan.pads.length;

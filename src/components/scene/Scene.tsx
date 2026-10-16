@@ -1,11 +1,13 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas } from "@react-three/fiber";
 import { Bloom, EffectComposer, Noise, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { BlendFunction, ToneMappingMode } from "postprocessing";
-import { useRef } from "react";
-import type { Group } from "three";
+import { useMemo } from "react";
+import CameraRig from "@/scene/CameraRig";
 import Die from "@/scene/Die";
+import { generateFloorplan } from "@/scene/floorplan";
+import Package from "@/scene/Package";
 import { DEFAULT_PALETTE, PALETTES } from "@/scene/palettes";
 
 const DEFAULT_SEED = 2026;
@@ -21,23 +23,15 @@ function readParams() {
   };
 }
 
-// Slow drift until the scroll-driven camera lands in M3.
-function Drift({ children }: { children: React.ReactNode }) {
-  const ref = useRef<Group>(null);
-  useFrame((_, dt) => {
-    if (ref.current) ref.current.rotation.y += dt * 0.02;
-  });
-  return <group ref={ref}>{children}</group>;
-}
-
 export default function Scene() {
-  const { seed, palette, post } = readParams();
+  const { seed, palette, post } = useMemo(() => readParams(), []);
+  const plan = useMemo(() => generateFloorplan(seed), [seed]);
   return (
-    <Canvas flat dpr={[1, 2]} camera={{ position: [19, 17, 23], fov: 38 }} onCreated={({ camera }) => camera.lookAt(-4.5, 0, 3)}>
+    <Canvas flat dpr={[1, 2]} camera={{ position: [0, 30, 31], fov: 38 }}>
       <color attach="background" args={[palette.wafer]} />
-      <Drift>
-        <Die seed={seed} palette={palette} />
-      </Drift>
+      <Die plan={plan} palette={palette} />
+      <Package palette={palette} />
+      <CameraRig plan={plan} />
       {post && (
         <EffectComposer>
           <Bloom mipmapBlur luminanceThreshold={0.85} luminanceSmoothing={0.2} intensity={1.5} radius={0.8} />
