@@ -6,18 +6,17 @@ import { BlendFunction, ToneMappingMode } from "postprocessing";
 import { useMemo } from "react";
 import CameraRig from "@/scene/CameraRig";
 import Die from "@/scene/Die";
-import { generateFloorplan } from "@/scene/floorplan";
+import LabelProjector from "@/scene/LabelProjector";
+import { DIE_SEED, generateFloorplan } from "@/scene/floorplan";
 import Package from "@/scene/Package";
 import { DEFAULT_PALETTE, PALETTES } from "@/scene/palettes";
-
-const DEFAULT_SEED = 2026;
 
 // Debug params: ?seed=123 picks another floorplan, ?palette=spectrum|copper|coldsilicon, ?post=0 disables post.
 function readParams() {
   const q = new URLSearchParams(window.location.search);
   const seed = Number(q.get("seed"));
   return {
-    seed: Number.isFinite(seed) && seed > 0 ? seed : DEFAULT_SEED,
+    seed: Number.isFinite(seed) && seed > 0 ? seed : DIE_SEED,
     palette: PALETTES[q.get("palette") ?? ""] ?? PALETTES[DEFAULT_PALETTE],
     post: q.get("post") !== "0",
   };
@@ -31,6 +30,7 @@ export default function Scene({ work, onEnter }: { work: number; onEnter: (distr
       <color attach="background" args={[palette.wafer]} />
       <Die plan={plan} palette={palette} onEnter={onEnter} />
       <Package palette={palette} />
+      <LabelProjector plan={plan} />
       <CameraRig plan={plan} work={work} />
       {post && (
         <EffectComposer>

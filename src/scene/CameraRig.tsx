@@ -17,7 +17,7 @@ const pose = (p: [number, number, number], t: [number, number, number]): Pose =>
 function buildPoses(plan: Floorplan): Record<string, Pose> {
   const poses: Record<string, Pose> = {
     package: pose([0, 30, 31], [0, 1.5, 0]),
-    floorplan: pose([19, 17, 23], [0, 0, 0]),
+    floorplan: pose([20, 25, 31], [-7.5, 0, 4]),
     about: pose([-22, 26, 18], [0, 0, 0]),
     contact: pose([0, 38, 0.01], [0, 0, 0]),
   };

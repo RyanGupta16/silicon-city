@@ -29,6 +29,7 @@ export type Floorplan = {
 };
 
 export const DIE_SIZE = 24;
+export const DIE_SEED = 2026; // the published layout; ?seed= overrides it in the scene for debugging
 const PAD_MARGIN = 1.8; // band around the core reserved for the pad ring
 const BUS_GAP = 0.55; // gap between districts (main buses)
 const LOCAL_GAP = 0.16; // gap between blocks (local routing)

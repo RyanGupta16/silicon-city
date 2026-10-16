@@ -190,10 +190,16 @@ const groundFrag = /* glsl */ `
     col += uCopper * exp(-max(edge, 0.0) * 0.9) * 0.08 * (1.0 - inside); // light spill off the die
     col *= mix(1.0, 0.6, uDim);
     for (int i = 0; i < 7; i++) {
-      if (uFocus[i] < 0.01) continue;
-      vec2 q = abs(p - uDist[i].xy) - uDist[i].zw * 0.5;
-      if (max(q.x, q.y) > 0.4) continue;
-      col += uSignal * signature(i, vWorld, 0.0) * uFocus[i] * 0.7;
+      vec2 q = abs(p - uDist[i].xy) - uDist[i].zw * 0.5; // >0 outside the district rect
+      float d = max(q.x, q.y);
+      if (d > 0.4) continue;
+      // District boundary etched into the floor, with brighter corner brackets (chip floorplan style).
+      float line = 1.0 - smoothstep(0.012, 0.03, abs(d - 0.11));
+      float bracket = line * step(-0.9, min(q.x, q.y));
+      float f = uFocus[i];
+      vec3 ink = mix(uCopper, uSignal, f);
+      col += ink * (line * mix(0.35, 0.9, f) + bracket * mix(1.4, 3.0, f));
+      if (f > 0.01) col += uSignal * signature(i, vWorld, 0.0) * f * 0.7;
     }
     ${fogChunk}
   }

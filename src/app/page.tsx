@@ -1,4 +1,5 @@
 import Link from "next/link";
+import DieMap from "@/components/DieMap";
 import ProjectLinks from "@/components/ProjectLinks";
 import { projects } from "@/content/projects";
 
@@ -20,27 +21,14 @@ export default function Home() {
       </section>
 
       <section data-station="floorplan" className={station}>
-        <div className={panel}>
-          <h2 className={kicker}>FLOORPLAN</h2>
-          <ol className="mt-4 space-y-1 font-mono text-xs">
-            {projects.map((p, i) => (
-              <li key={p.slug}>
-                <a href={`#d${i}`} className="flex justify-between gap-6 hover:text-ink">
-                  <span className="text-pulse">{p.district.part}</span>
-                  <span className="text-muted">{p.title}</span>
-                </a>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-4 font-mono text-[10px] tracking-widest text-muted">CLICK ANY DISTRICT TO ENTER IT</p>
-        </div>
+        <DieMap />
       </section>
 
       {projects.map((p, i) => (
         <section key={p.slug} id={`d${i}`} data-station={`d${i}`} className={station}>
           <article className={panel}>
             <p className="font-mono text-xs tracking-widest text-pulse">
-              {p.district.part} · {p.district.name.toUpperCase()}
+              {String(i + 1).padStart(2, "0")} / 07 · {p.district.part} · {p.district.name.toUpperCase()}
             </p>
             <h2 className="mt-3 text-3xl font-semibold tracking-tight">{p.title}</h2>
             <p className="mt-3 text-sm leading-relaxed text-muted">{p.summary}</p>

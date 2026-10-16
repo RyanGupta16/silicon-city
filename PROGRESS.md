@@ -63,6 +63,14 @@ Brief: the visited project must outshine, look like its project, explain itself,
 - Home cards: summary, stack, ENTER DISTRICT, LIVE ↗ / GITHUB ↗ (or PRIVATE BUILD). Case study = datasheet:
   overview, problem, what I built, characteristics, stack, credit, links, NEXT district. Back link → `/#d{i}`.
 
+### M4b — legibility pass (Ryan: districts must be obviously identifiable, floorplan in a labelling style)
+- Floor demarcation: every district gets an etched boundary + corner brackets in the ground shader (copper; cyan when focused).
+- Callout labels: `scene/LabelProjector.tsx` projects anchors → `rigState.labels`; `components/scene/DistrictLabels.tsx`
+  is a DOM overlay (number, title; when active also part/name + "◉ signature" explaining the motif). Clickable → enter.
+  Clamped to the viewport. drei `<Html>` was dropped: under React 19 one of its roots never mounts (label 01 missing).
+- Floorplan station = `components/DieMap.tsx`: SVG schematic of the real layout (same `DIE_SEED`) + numbered legend,
+  linking to `#d{i}`. Cards numbered "0i / 07". Floorplan camera reframed so die + labels sit right of the map.
+
 ## Next: M5 Pages
 About + contact copy, ECHO live demo embed, Latent Space moment in Neural Core.
 
