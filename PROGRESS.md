@@ -13,7 +13,7 @@
 Seeded recursive-split floorplan, instanced blocks, trace network — replaces the `Chip` placeholder in `Scene.tsx`.
 
 ## Open issues
-- Screenshot verification blocked: Playwright MCP needs Chrome (`npx playwright install chrome`). Needed by M2.
+- Screenshots work: Chrome installed (Homebrew). Serve `out/` on :4173 and use Playwright MCP.
 - Project copy is minimal (from memory notes); flesh out highlights/stack per repo in M5.
 - Fonts (Geist) and palette in `globals.css` are placeholders until M2.
 - `npm audit` reports 5 high-severity issues in the scaffold's deps; not triaged.
