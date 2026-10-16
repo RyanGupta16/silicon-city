@@ -1,26 +1,29 @@
 @import "tailwindcss";
 
+/* Palette draft — finalised in M2. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --wafer: #07050b;
+  --ink: #ece7f2;
+  --muted: #8d849c;
+  --copper: #c8894a;
+  --pulse: #5fd4e8;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-wafer: var(--wafer);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-copper: var(--copper);
+  --color-pulse: var(--pulse);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--wafer);
+  color: var(--ink);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
 }
