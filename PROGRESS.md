@@ -71,6 +71,42 @@ Brief: the visited project must outshine, look like its project, explain itself,
 - Floorplan station = `components/DieMap.tsx`: SVG schematic of the real layout (same `DIE_SEED`) + numbered legend,
   linking to `#d{i}`. Cards numbered "0i / 07". Floorplan camera reframed so die + labels sit right of the map.
 
+## M4c — "3050 New York" city pass (2026-10-18, Ryan's brief: die should read as a realistic futuristic NYC)
+- `floorplan.ts`: district split unchanged (same seed → same DieMap). Inside each district: Manhattan grid (avenues
+  N–S ~1.25 apart, cross streets ~0.46), lots per block, a per-district skyline hub (gaussian height field).
+  Building types: brick walk-ups + water tanks, masonry mid-rise, art-deco setback towers + spires, glass towers on
+  podiums with crown tiers, supertall pencils. Broadway diagonal (lots carved, Times Square billboards where it
+  crosses midtown), Central Park + reservoir in the biggest district, pocket parks. 3050 layer: sky bridges,
+  holographic halo rings on supertalls, flying-traffic lanes above avenues and buses. Everything ≤ 4.9 (lid height).
+- `Die.tsx`: 7 draw calls (ground, streets, parts, spires, tanks, halos, lanes). Facades: floors/bays with whole
+  floors lit like offices, warm vs LED light by type, sky-reflecting glass, storefront ground floors, lit crowns in
+  district accent, LED corner strips; anti-moiré fade to the average via `fwidth`. Streets: asphalt + copper trace
+  (chip read) + headlight/tail-light trails + sodium lamps. Rivers around the island with light glints; pads = piers.
+- Fixed latent NaN: RecoverOps signature used `pow(negative, 2.0)` → bloom white blobs. All shaders now end with a
+  NaN/Inf guard + clamp (`safeChunk`).
+- Screens: `.playwright-mcp/nyc-*.jpeg`. Playwright MCP browser renders at ~1 fps (window throttled) → use the
+  scratchpad `shot.mjs` (playwright-core + system Chrome, headed, throttling flags) instead.
+- Open: wide/top-down views read as a textured die more than a skyline (by design?); towers look a bit grey on
+  mobile at distance.
+
+### M4d — district colour + detail pass (2026-10-18)
+- `palettes.ts` `neon[7]` per district: RecoverOps amber · VigileAI mint · ECHO violet · MARK XLVII red ·
+  NEXUS magenta · Hughes blue · PlacementIQ yellow. Drives crowns, LED strips, spire chevrons, halos, storefronts,
+  blade signs, billboards, glass-window tint, wet-street reflections, sidewalk tint.
+- New details: green roofs, solar arrays, rooftop pools (part flag bits 4/8/16), vertical neon blade signs (32),
+  zebra crossings, wet asphalt. New meshes: searchlight beams (district landmark + some tall towers; hidden until the
+  lid lifts via `uLift`, fade near camera) and rooftop holo-screens (bar chart / ticker / waveform). 9 draw calls.
+
+### M4e — realism + futurism pass (2026-10-18)
+- Light-pollution haze (`palette.haze`) in the shared fog chunk: warm, low, thins with height and off the die.
+- Building variety: `Part.shape` 0 box · 1 round glass drum (cylinder mesh, `ROUND` define) · 2 twisting tapered
+  supertall (24-segment box, vertex twist, `TWIST` define). One block shader for all three; facade coords (u, corner
+  distance, roof edge) computed per shape. Per-building occupancy: some towers nearly dark, some fully lit.
+- Facade megascreens (flag 64) on big shafts; `screenPattern()` shared with rooftop holo-screens.
+- Maglev: guideways over every boulevard + waterfront ring at y 0.55 on concrete pylons (kind 9, not clickable),
+  trains with lit windows/headlights moving in the rail shader. Drone swarms: 1120 blinking points orbiting skylines.
+- Unfocused districts' beams dimmed to 12% so they don't smear across close-ups. ~14 draw calls, 60 fps.
+
 ## Next: M5 Pages
 About + contact copy, ECHO live demo embed, Latent Space moment in Neural Core.
 
