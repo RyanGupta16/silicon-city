@@ -107,6 +107,15 @@ Brief: the visited project must outshine, look like its project, explain itself,
   trains with lit windows/headlights moving in the rail shader. Drone swarms: 1120 blinking points orbiting skylines.
 - Unfocused districts' beams dimmed to 12% so they don't smear across close-ups. ~14 draw calls, 60 fps.
 
+### M4f — landmarks + map names (2026-11-27)
+- `floorplan.ts`: every district gets a master landmark tower (h 4.35, flag 128) on a two-block site by its skyline
+  hub; all other buildings capped at 3.4 so the landmark reads. Ornaments (`Feature`): neuron orbs, arc reactor,
+  satellite dish, shield dome, landing deck. `STYLE[district]` biases architecture per project (VigileAI stone
+  fortress, ECHO organic curves, NEXUS video walls, PlacementIQ old town).
+- `scene/DistrictNames.tsx`: holographic LED name signs over each landmark (canvas texture, dot-matrix shader,
+  wipe-in), visible in aerial views only; clickable → enter. DOM callouts (`DistrictLabels`) now show only for the
+  focused district. Screens: scratchpad `shots/m4f-*.jpeg`.
+
 ## Next: M5 Pages
 About + contact copy, ECHO live demo embed, Latent Space moment in Neural Core.
 

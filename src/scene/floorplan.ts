@@ -20,12 +20,22 @@ type Rect = { x: number; z: number; w: number; d: number }; // x/z = min corner
 // A building footprint and its total height (camera + labels read these).
 export type Block = Rect & { h: number; kind: Kind; district: number; seed: number };
 // One box instance: a tier of a building, a park, a bridge. flags (bits): 1 Times Square billboards, 2 top tier
-// (crown), 4 green roof, 8 solar roof, 16 rooftop pool, 32 vertical neon sign, 64 facade megascreen.
+// (crown), 4 green roof, 8 solar roof, 16 rooftop pool, 32 vertical neon sign, 64 facade megascreen, 128 landmark.
 // shape: 0 box, 1 round glass tower, 2 twisting tapered supertall. kind 9 = maglev pylon.
 export type Kind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 9;
 export type Part = Rect & { y: number; h: number; kind: Kind; district: number; seed: number; flags: number; shape: 0 | 1 | 2 };
 // Elevated maglev guideways (with trains) over the boulevards, and the drone swarms above each skyline.
 export type Rail = { x1: number; z1: number; x2: number; z2: number; y: number };
+// Landmark ornaments: neuron orbs, an arc reactor, a satellite dish, a shield dome, a landing deck.
+export type Feature = {
+  type: "orb" | "reactor" | "dish" | "dome" | "deck";
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+  district: number;
+};
+export type Landmark = { x: number; z: number; top: number; district: number };
 export type Drone = { x: number; z: number; r: number; y: number; speed: number; phase: number; district: number };
 // Antenna spires and rooftop water tanks (x/z = centre).
 export type Spire = { x: number; z: number; r: number; y: number; h: number; district: number; seed: number };
@@ -54,6 +64,8 @@ export type Floorplan = {
   screens: Screen[];
   rails: Rail[];
   drones: Drone[];
+  features: Feature[];
+  landmarks: Landmark[];
   lanes: Lane[];
   traces: Trace[];
   pads: Pad[];
@@ -71,6 +83,19 @@ const ST_W = 0.065;
 const LOT_GAP = 0.012;
 const MAX_H = 4.5; // the package lid hides everything below ~5
 const MAX_TIP = 4.9;
+const LANDMARK_H = 4.35; // each district's master tower
+const REG_MAX = 3.4; // everything else stays clearly below it
+
+// Per-district architecture, after the project: chance of art-deco, round, twisting towers and video walls.
+const STYLE = [
+  { deco: 0.3, round: 0.12, twist: 0.12, mega: 0.25 }, // RecoverOps: glass finance district
+  { deco: 0.62, round: 0.08, twist: 0.04, mega: 0.08 }, // VigileAI: stone, fortress-like
+  { deco: 0.18, round: 0.35, twist: 0.28, mega: 0.15 }, // ECHO: organic, curving towers
+  { deco: 0.25, round: 0.28, twist: 0.12, mega: 0.2 }, // MARK XLVII: sleek Stark glass
+  { deco: 0.2, round: 0.15, twist: 0.1, mega: 0.5 }, // NEXUS: video walls everywhere
+  { deco: 0.3, round: 0.2, twist: 0.12, mega: 0.15 }, // Hughes: antenna farm
+  { deco: 0.7, round: 0.05, twist: 0.0, mega: 0.08 }, // PlacementIQ: the old town where it started
+];
 
 // Split a rect across its longer side, leaving a gap. Returns both halves and the gap's centre line.
 function split(r: Rect, rng: Rng, gap: number, lo = 0.3, hi = 0.7) {
@@ -146,6 +171,8 @@ export function generateFloorplan(seed: number, districtCount = 7): Floorplan {
   const screens: Screen[] = [];
   const rails: Rail[] = [];
   const drones: Drone[] = [];
+  const features: Feature[] = [];
+  const landmarks: Landmark[] = [];
   const lanes: Lane[] = [];
   const out = { blocks, parts, spires, tanks, halos };
 
@@ -174,6 +201,27 @@ export function generateFloorplan(seed: number, districtCount = 7): Floorplan {
       parks.push(park);
     }
 
+    // The landmark site: two blocks (and the street between them) nearest the skyline hub.
+    let best = { c: 0, row: 0, d: Infinity };
+    for (let c = 0; c < cols; c++)
+      for (let row = 0; row + 1 < rows; row++) {
+        if (parkCells(c, row) || parkCells(c, row + 1)) continue;
+        const d = Math.hypot((xs[c] + xs[c + 1]) / 2 - hub.x, zs[row + 1] - hub.z);
+        if (d < best.d) best = { c, row, d };
+      }
+    const siteCells = (c: number, row: number) => c === best.c && (row === best.row || row === best.row + 1);
+    const site: Rect = {
+      x: xs[best.c] + (best.c > 0 ? AVE_W / 2 : 0),
+      z: zs[best.row] + (best.row > 0 ? ST_W / 2 : 0),
+      w: 0,
+      d: 0,
+    };
+    site.w = xs[best.c + 1] - (best.c + 1 < cols ? AVE_W / 2 : 0) - site.x;
+    site.d = zs[best.row + 2] - (best.row + 2 < rows ? ST_W / 2 : 0) - site.z;
+    parks.push(site); // Broadway bends around it too
+    landmark(site, di, rng, { ...out, features, landmarks });
+    const reserved = (c: number, row: number) => parkCells(c, row) || siteCells(c, row);
+
     // Avenues (full length) and cross streets (one segment per column, so the park can interrupt them).
     for (let c = 1; c < cols; c++) {
       traces.push({ x1: xs[c], z1: r.z, x2: xs[c], z2: r.z + r.d, width: AVE_W * 0.8, level: 1 });
@@ -181,7 +229,7 @@ export function generateFloorplan(seed: number, districtCount = 7): Floorplan {
     }
     for (let row = 1; row < rows; row++) {
       for (let c = 0; c < cols; c++) {
-        if (parkCells(c, row - 1) && parkCells(c, row)) continue;
+        if (reserved(c, row - 1) && reserved(c, row)) continue;
         const x1 = xs[c] + (c > 0 ? AVE_W / 2 : 0);
         const x2 = xs[c + 1] - (c + 1 < cols ? AVE_W / 2 : 0);
         traces.push({ x1, z1: zs[row], x2, z2: zs[row], width: ST_W * 0.8, level: 2 });
@@ -194,7 +242,7 @@ export function generateFloorplan(seed: number, districtCount = 7): Floorplan {
 
     for (let c = 0; c < cols; c++) {
       for (let row = 0; row < rows; row++) {
-        if (parkCells(c, row)) continue;
+        if (reserved(c, row)) continue;
         const cell: Rect = {
           x: xs[c] + (c > 0 ? AVE_W / 2 : 0),
           z: zs[row] + (row > 0 ? ST_W / 2 : 0),
@@ -237,7 +285,7 @@ export function generateFloorplan(seed: number, districtCount = 7): Floorplan {
             continue;
           }
           const billboard = Math.hypot(lot.x + lot.w / 2 - times.x, lot.z + lot.d / 2 - times.z) < 1.1 ? 1 : 0;
-          const shaft = building(lot, v, peak, di, billboard, rng, out);
+          const shaft = building(lot, v, Math.min(peak, REG_MAX), di, billboard, rng, out);
           // 3050: glass sky bridges between neighbouring towers.
           if (prev && shaft && prev.h > 1.3 && shaft.h > 1.3 && rng() < 0.4) {
             const y = Math.min(prev.h, shaft.h) * (0.45 + rng() * 0.35);
@@ -343,7 +391,7 @@ export function generateFloorplan(seed: number, districtCount = 7): Floorplan {
     { x1: ring, z1: -ring, x2: ring, z2: ring, width: 0.08, level: 0 },
   );
 
-  return { size: DIE_SIZE, core, districts, blocks, parts, spires, tanks, halos, beams, screens, rails, drones, lanes, traces, pads };
+  return { size: DIE_SIZE, core, districts, blocks, parts, spires, tanks, halos, beams, screens, rails, drones, features, landmarks, lanes, traces, pads };
 }
 
 const shrink = (r: Rect, k: number): Rect => ({
@@ -369,7 +417,8 @@ function building(
   // Roofs: green roofs and solar on the low and mid-rise, pools on the glass towers; neon blade signs on mid-rises.
   const roofRoll = rng();
   const sign = rng() < 0.22 ? 32 : 0;
-  const mega = rng() < 0.2 ? 64 : 0;
+  const st = STYLE[district];
+  const mega = rng() < st.mega ? 64 : 0;
   const add = (r: Rect, y: number, h: number, kind: Kind, top = false, shape: 0 | 1 | 2 = 0) => {
     let roof = 0;
     if (top) roof = kind === 0 ? (roofRoll < 0.22 ? 16 : 0) : roofRoll < 0.2 ? 4 : roofRoll < 0.34 ? 8 : 0;
@@ -407,7 +456,7 @@ function building(
       if (rng() < 0.45) tank(lot, total);
     }
   } else {
-    const H = Math.min(MAX_H, 0.7 + Math.pow(lv, 2.2) * peak * (0.6 + rng() * 0.5));
+    const H = Math.min(REG_MAX, 0.7 + Math.pow(lv, 2.2) * peak * (0.6 + rng() * 0.5));
     const style = rng();
     const small = Math.min(lot.w, lot.d) < 0.28;
     if (style < 0.14 && H > 2) {
@@ -421,7 +470,7 @@ function building(
       add(foot, pod, total - pod, 5, true);
       shaft = { ...foot, h: total };
       spire(foot, total, 0.25 + rng() * 0.25);
-    } else if (style < 0.45 && !small) {
+    } else if (style < 0.14 + st.deco * 0.6 && !small) {
       // art-deco setback tower (Empire State, Chrysler): masonry tiers stepping back to a spire
       kind = 1;
       total = H;
@@ -448,13 +497,13 @@ function building(
       const shapeRoll = rng();
       const sq = Math.min(foot.w, foot.d);
       const square = { x: foot.x + foot.w / 2 - sq / 2, z: foot.z + foot.d / 2 - sq / 2, w: sq, d: sq };
-      if (shapeRoll < 0.2 && sq > 0.16) {
+      if (shapeRoll < st.round && sq > 0.16) {
         // round glass tower (3050 cylinder), sometimes a slimmer drum on top
         add(square, pod, H * 0.86 - pod, 0, false, 1);
         add(shrink(square, 0.78), H * 0.86, H * 0.14, 0, true, 1);
         if (rng() < 0.5) spire(shrink(square, 0.78), H, 0.3 + rng() * 0.3);
         shaft = { ...square, h: H };
-      } else if (shapeRoll < 0.34 && H > 2.2 && sq > 0.16) {
+      } else if (shapeRoll < st.round + st.twist && H > 2.0 && sq > 0.16) {
         // twisting, tapering supertall (Shanghai Tower, 3050 edition)
         add(square, pod, H - pod, 0, true, 2);
         spire(shrink(square, 0.5), H, 0.25 + rng() * 0.3);
@@ -477,4 +526,92 @@ function building(
   }
   blocks.push({ ...lot, h: total, kind, district, seed });
   return shaft;
+}
+
+// Each district's master tower, designed after its project. All flagged 128 so the shaders light them up.
+function landmark(
+  site: Rect,
+  district: number,
+  rng: Rng,
+  out: Pick<Floorplan, "blocks" | "parts" | "spires" | "halos" | "features" | "landmarks">,
+) {
+  const seed = rng();
+  const LM = 128 + 2;
+  const cx = site.x + site.w / 2;
+  const cz = site.z + site.d / 2;
+  const s = Math.min(site.w, site.d);
+  const sq = (k: number): Rect => ({ x: cx - (s * k) / 2, z: cz - (s * k) / 2, w: s * k, d: s * k });
+  const add = (r: Rect, y: number, h: number, kind: Kind, shape: 0 | 1 | 2 = 0, flags = LM) =>
+    out.parts.push({ ...r, y, h, kind, district, seed, flags, shape });
+  const halo = (y: number, r: number) => out.halos.push({ x: cx, z: cz, r, y, district, seed: rng() });
+  const feature = (type: Feature["type"], x: number, y: number, z: number, r: number) =>
+    out.features.push({ type, x, y, z, r, district });
+  const spire = (r: Rect, y: number, h: number) =>
+    out.spires.push({ x: r.x + r.w / 2, z: r.z + r.d / 2, r: Math.min(r.w, r.d) * 0.25, y, h: Math.min(h, MAX_TIP - y), district, seed });
+  const H = LANDMARK_H;
+  let top = H;
+  add(site, 0, 0.06, 1, 0, 128); // lit plaza podium
+
+  if (district === 0) {
+    // RecoverOps — "The Uplift": five glass bars ranked by height, like the engine's ranked decisions
+    const n = 5;
+    const bw = (site.w * 0.86) / n;
+    for (let i = 0; i < n; i++) {
+      const h = H * (0.42 + 0.58 * Math.pow(i / (n - 1), 1.3));
+      add({ x: site.x + site.w * 0.07 + i * bw + bw * 0.08, z: cz - s * 0.3, w: bw * 0.84, d: s * 0.6 }, 0.06, h - 0.06, 0);
+    }
+    spire({ x: site.x + site.w * 0.07 + (n - 1) * bw, z: cz - s * 0.3, w: bw * 0.84, d: s * 0.6 }, H, 0.45);
+    top = H + 0.45;
+  } else if (district === 1) {
+    // VigileAI — "The Vault": a stone monolith inside a shield dome, ringed by audit locks
+    const m = sq(0.46);
+    add(m, 0.06, H - 0.06, 1);
+    feature("dome", cx, 0.06, cz, s * 0.5);
+    [0.42, 0.62, 0.82].forEach((k) => halo(H * k, s * 0.42));
+  } else if (district === 2) {
+    // ECHO — "Neural Spire": a twisting tower wrapped in layer rings, neurons orbiting it
+    add(sq(0.5), 0.06, H - 0.06, 0, 2);
+    [0.3, 0.48, 0.66, 0.84].forEach((k, i) => halo(H * k, s * (0.38 + i * 0.07)));
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + rng();
+      const rr = s * (0.5 + rng() * 0.3);
+      feature("orb", cx + Math.cos(a) * rr, H * (0.25 + rng() * 0.65), cz + Math.sin(a) * rr, 0.035 + rng() * 0.025);
+    }
+    spire(sq(0.25), H, 0.4);
+    top = H + 0.4;
+  } else if (district === 3) {
+    // MARK XLVII — "Arc Tower": a round Stark-style tower, a landing deck, an arc reactor on its face
+    const deckY = H * 0.8;
+    add(sq(0.56), 0.06, deckY - 0.06, 0, 1);
+    feature("deck", cx, deckY, cz, s * 0.48);
+    add(sq(0.36), deckY + 0.03, H - deckY - 0.03, 0, 1);
+    feature("reactor", cx, H * 0.55, cz + s * 0.28 + 0.012, 0.1);
+  } else if (district === 4) {
+    // NEXUS — "Broadcast Tower": video walls on every face and a transmitter mast
+    const t = sq(0.54);
+    add(t, 0.06, H * 0.9 - 0.06, 0, 0, LM + 64);
+    spire(sq(0.2), H * 0.9, 0.55);
+    top = H * 0.9 + 0.55;
+  } else if (district === 5) {
+    // Hughes — "Uplink": a round tower with a satellite dish on the roof tracking the sky
+    const dishY = H * 0.86;
+    add(sq(0.5), 0.06, dishY - 0.06, 0, 1);
+    feature("dish", cx, dishY, cz, s * 0.42);
+    top = dishY + s * 0.3;
+  } else {
+    // PlacementIQ — "Boot Obelisk": the original art-deco tower, a boot-progress ring round its waist
+    let foot = sq(0.62);
+    let y = 0.06;
+    [0.45, 0.3, 0.25].forEach((k, i) => {
+      const h = (H - 0.06) * k;
+      add(foot, y, h, 1);
+      y += h;
+      if (i < 2) foot = { x: foot.x + foot.w * 0.15, z: foot.z + foot.d * 0.15, w: foot.w * 0.7, d: foot.d * 0.7 };
+    });
+    spire(foot, H, 0.5);
+    halo(H * 0.47, s * 0.5);
+    top = H + 0.5;
+  }
+  out.blocks.push({ ...site, h: H, kind: 0, district, seed });
+  out.landmarks.push({ x: cx, z: cz, top: Math.min(top, MAX_TIP), district });
 }

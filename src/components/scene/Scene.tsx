@@ -6,6 +6,7 @@ import { BlendFunction, ToneMappingMode } from "postprocessing";
 import { useMemo } from "react";
 import CameraRig from "@/scene/CameraRig";
 import Die from "@/scene/Die";
+import DistrictNames from "@/scene/DistrictNames";
 import LabelProjector from "@/scene/LabelProjector";
 import { DIE_SEED, generateFloorplan } from "@/scene/floorplan";
 import Package from "@/scene/Package";
@@ -29,6 +30,7 @@ export default function Scene({ work, onEnter }: { work: number; onEnter: (distr
     <Canvas flat dpr={[1, 2]} camera={{ position: [0, 30, 31], fov: 38 }}>
       <color attach="background" args={[palette.wafer]} />
       <Die plan={plan} palette={palette} onEnter={onEnter} />
+      <DistrictNames plan={plan} palette={palette} onEnter={onEnter} />
       <Package palette={palette} />
       <LabelProjector plan={plan} />
       <CameraRig plan={plan} work={work} />

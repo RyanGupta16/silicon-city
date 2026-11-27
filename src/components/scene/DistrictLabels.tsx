@@ -4,18 +4,15 @@ import { useEffect, useRef } from "react";
 import { projects } from "@/content/projects";
 import { rigState } from "@/scene/stations";
 
-const OVERVIEW = new Set(["floorplan", "about", "contact"]);
-
-// Floorplan callouts: one label per district with a leader line down to the block, positioned from the
-// scene's projected anchors (LabelProjector). Always on, so the die stays legible at every scroll position;
-// the visited district's label grows and explains its animation.
+// District callout: a label with a leader line down to the visited district, positioned from the scene's
+// projected anchors (LabelProjector), explaining its animation. In the aerial views the in-scene holographic
+// names (scene/DistrictNames) label every district instead.
 export default function DistrictLabels({ onEnter }: { onEnter: (district: number) => void }) {
   const refs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
     let raf = 0;
     const tick = () => {
-      const overview = OVERVIEW.has(rigState.key);
       const hidden = rigState.lift < 0.6; // still under the lid
       refs.current.forEach((el, i) => {
         if (!el) return;
@@ -24,9 +21,9 @@ export default function DistrictLabels({ onEnter }: { onEnter: (district: number
         const x = Math.min(Math.max(px, 90), innerWidth - 110);
         const y = Math.min(Math.max(py, 170), innerHeight - 24);
         const f = rigState.focus[i];
-        el.style.visibility = hidden || !on ? "hidden" : "visible";
-        el.style.opacity = String(overview ? 1 : 0.35 + f * 0.65);
-        el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) scale(${overview ? 1 : 0.9 + f * 0.2})`;
+        el.style.visibility = hidden || !on || f < 0.05 ? "hidden" : "visible";
+        el.style.opacity = String(f);
+        el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%) scale(${0.9 + f * 0.2})`;
         el.dataset.active = String(f > 0.5);
       });
       raf = requestAnimationFrame(tick);

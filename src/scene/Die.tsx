@@ -75,7 +75,7 @@ const common = /* glsl */ `
     }
     // PlacementIQ: boot sequence, rows lighting up in reading order
     vec2 uv = q / r.zw + 0.5;
-    return step(floor(uv.y * 8.0) + uv.x, fract(t * 0.1) * 9.0) * top * 0.8;
+    return step(floor(uv.y * 8.0) + uv.x, fract(t * 0.1) * 9.0) * top * 0.9 * step(0.72, hash(floor(w.xz * 12.0)));
   }
 `;
 
@@ -182,7 +182,8 @@ const blockFrag = /* glsl */ `
     #endif
     // some towers are nearly dark at night, some burn every floor
     float occ = hash(vec2(seed, 2.7));
-    float occK = occ < 0.18 ? 0.3 : occ > 0.85 ? 1.9 : 1.0;
+    bool landmark = bit(vData.w, 128.0) > 0.5;
+    float occK = landmark ? 1.3 : occ < 0.18 ? 0.3 : occ > 0.85 ? 1.9 : 1.0;
 
     if (kind == 9) {
       // maglev pylon: weathered concrete with a marker light at the top
@@ -252,6 +253,12 @@ const blockFrag = /* glsl */ `
         col += uSignal * ring * 1.4 * (0.6 + 0.4 * sin(uTime * 2.0 + seed * 6.28));
       }
       col += accent * edge * 0.18; // district identity, faint from the street
+      if (landmark && vSize.y < 0.1) {
+        // landmark plaza: pale paving with neon inlays tracing squares out from the tower
+        float sqd = max(abs(p.x) / vSize.x, abs(p.z) / vSize.z);
+        col = vec3(0.045, 0.042, 0.045) + neon * (1.0 - smoothstep(0.0, 0.02, abs(fract(sqd * 5.0 - uTime * 0.25) - 0.5) - 0.46)) * 0.9;
+        col += neon * edge * 1.5;
+      }
     } else {
       // facades: floors and window bays, lit at random, whole floors on or off like real offices
       float floorH = kind == 2 ? 0.045 : kind == 1 ? 0.038 : 0.03;
@@ -269,15 +276,15 @@ const blockFrag = /* glsl */ `
       vec3 light = mix(WARM, mix(COOL, neon, 0.22), glassy ? step(0.3, tone) : step(0.85, tone)) * (0.55 + 0.5 * hash(cid + 3.3));
       float fade = aaFade(wc);
       pane = mix(pane, 4.0 * half_.x * half_.y, fade);
-      lit = mix(lit, min(litP, 1.0) * 0.3, fade);
+      lit = mix(lit, min(litP, 1.0) * 0.4, fade);
       light = mix(light, (glassy ? mix(WARM, COOL, 0.45) : WARM) * 0.75, fade);
       // unlit glass reflects the violet night sky and the glow of the streets below
-      vec3 refl = vec3(0.012, 0.014, 0.024) + fres * (glassy ? vec3(0.022, 0.02, 0.036) : vec3(0.008))
+      vec3 refl = (vec3(0.012, 0.014, 0.024) + fres * (glassy ? vec3(0.022, 0.02, 0.036) : vec3(0.008))) * mix(1.0, 0.45, fade)
                 + uCopper * 0.05 * exp(-y * 1.6);
       vec3 win = refl + light * lit * 1.05;
       win += uSignal * step(0.996, h1) * (1.0 - fade) * 1.8; // a few 3050 holo-panes
       float shade = 0.6 + 0.4 * abs(dot(N, normalize(vec3(0.6, 0.0, 0.8))));
-      col = mix(frame * shade, win, pane);
+      col = mix(frame * shade * mix(1.0, 0.55, fade), win, pane);
       col += uCopper * 0.22 * exp(-y * 7.0) * (1.0 - pane); // sodium uplight from the street
 
       if (base < 0.001 && y < 0.032) {
@@ -298,21 +305,21 @@ const blockFrag = /* glsl */ `
         float anim = 0.55 + 0.45 * sin(uTime * (1.0 + hb * 3.0) + fract(bc.x) * 6.0 * step(0.5, hb) + hb * 20.0);
         col = mix(col * 0.3, c1 * (1.2 + anim * 1.2), b);
       }
-      if (topTier && y > 1.6 && hash(vec2(seed, 4.2)) < 0.6 && vSize.y - p.y < 0.075 && kind != 2) {
+      if (topTier && ((y > 1.6 && hash(vec2(seed, 4.2)) < 0.6) || landmark) && vSize.y - p.y < (landmark ? 0.14 : 0.075) && kind != 2) {
         // illuminated crowns, each skyline lit in its district's colour
         float stripes = kind == 1 ? step(0.5, fract(u / 0.03)) : 1.0;
         col = mix(col, mix(accent, neon, 0.7) * (1.3 + 0.3 * sin(uTime * 0.7 + seed * 6.28)), 0.75 * stripes);
       }
-      if (glassy && base > 0.001) {
+      if ((glassy || landmark) && base > 0.001) {
         // 3050: LED strips up the corners of the glass towers, a light pulse climbing them
         float strip = 1.0 - smoothstep(0.003, 0.007, cu);
         float climb = smoothstep(0.9, 1.0, fract(y * 0.5 - uTime * 0.35 + seed));
-        col += mix(neon, uSignal, step(0.7, hash(vec2(seed, 9.1)))) * strip * (0.5 + 2.0 * climb);
+        col += mix(neon, uSignal, landmark ? 0.0 : step(0.7, hash(vec2(seed, 9.1)))) * strip * (landmark ? 1.4 + 3.0 * climb : 0.5 + 2.0 * climb);
       }
-      if (bit(vData.w, 64.0) > 0.5 && (FN.x > 0.5 || FN.z < -0.5) && abs(lc) < faceW * 0.4) {
-        // 3050 video wall across the middle of the shaft
-        float y0 = base + vSize.y * 0.38;
-        float y1 = base + vSize.y * 0.62;
+      if (bit(vData.w, 64.0) > 0.5 && (landmark || FN.x > 0.5 || FN.z < -0.5) && abs(lc) < faceW * 0.4) {
+        // 3050 video wall across the middle of the shaft (the NEXUS landmark wears one on every face)
+        float y0 = base + vSize.y * (landmark ? 0.12 : 0.38);
+        float y1 = base + vSize.y * (landmark ? 0.86 : 0.62);
         if (y > y0 && y < y1) {
           vec2 suv = vec2(lc / (faceW * 0.8) + 0.5, (y - y0) / (y1 - y0));
           float c = screenPattern(suv, hash(vec2(seed, 5.5)), uTime);
@@ -341,8 +348,8 @@ const blockFrag = /* glsl */ `
       col *= mix(1.0, 0.5, uDim);
     } else {
       float fo = uFocus[district];
-      col *= mix(1.0, mix(0.3, 1.3, fo), uDim);
-      col += uSignal * signature(district, vWorld, top) * fo * mix(0.35, 1.0, top);
+      col *= mix(1.0, mix(0.3, 1.3, fo), uDim) * (landmark ? 1.0 + 0.5 * fo : 1.0);
+      col += mix(uSignal, neon, 0.55) * signature(district, vWorld, top) * fo * mix(0.35, 1.0, top);
     }
     ${fogChunk}
   }
@@ -492,6 +499,94 @@ const screenFrag = /* glsl */ `
   }
 `;
 
+// ---------- landmark ornaments: orbs, arc reactor, satellite dish, shield dome, landing deck ----------
+// One program, TYPE picks the look: 0 orb · 1 reactor · 2 dish · 3 dome · 4 deck.
+const featureVert = /* glsl */ `
+  attribute vec2 aProp; // district, seed
+  varying vec3 vWorld; varying vec3 vN; varying vec3 vLocal; varying vec2 vProp;
+  void main() {
+    vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
+    vWorld = wp.xyz; vN = normalize(mat3(modelMatrix * instanceMatrix) * normal); vLocal = position; vProp = aProp;
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }
+`;
+
+const featureFrag = /* glsl */ `
+  ${common}
+  varying vec3 vWorld; varying vec3 vN; varying vec3 vLocal; varying vec2 vProp;
+  void main() {
+    int district = int(vProp.x + 0.5);
+    vec3 neon = uNeon[district];
+    vec3 V = normalize(cameraPosition - vWorld);
+    float fres = pow(1.0 - abs(dot(vN, V)), 2.0);
+    float t = uTime;
+    vec3 col;
+    #if TYPE == 0
+      // neuron: a glowing node that fires now and then
+      float fire = smoothstep(0.85, 1.0, fract(t * 0.6 + vProp.y * 7.0));
+      col = mix(neon, vec3(1.0), fire * 0.6) * (0.9 + 2.5 * fire + fres);
+    #elif TYPE == 1
+      // arc reactor: white-hot core, segmented coil ring turning slowly, thin outer rim
+      float r = length(vLocal.xy);
+      float a = atan(vLocal.y, vLocal.x) / 6.2832;
+      float core_ = 1.0 - smoothstep(0.2, 0.28, r);
+      float coil = step(0.5, r) * step(r, 0.8) * step(0.3, fract(a * 10.0 + t * 0.15));
+      float rim = smoothstep(0.88, 0.92, r) * (1.0 - smoothstep(0.96, 1.0, r));
+      float pulse = 0.8 + 0.2 * sin(t * 3.0);
+      col = vec3(0.75, 0.95, 1.0) * core_ * 5.0 * pulse + mix(uSignal, vec3(1.0), 0.3) * (coil * 2.0 + rim * 1.6) * pulse;
+    #elif TYPE == 2
+      // satellite dish: brushed metal bowl with panel seams, district-lit rim and a blinking feed
+      float seams = step(0.94, fract(atan(vLocal.z, vLocal.x) / 6.2832 * 16.0)) + step(0.92, fract(vLocal.y * 9.0));
+      col = vec3(0.07, 0.075, 0.085) * (0.5 + fres) + vec3(0.02) * seams + uCopper * 0.05;
+      col += neon * 1.6 * smoothstep(0.43, 0.46, vLocal.y);
+      col += vec3(1.0, 0.1, 0.05) * 3.0 * step(length(vLocal.xz), 0.08) * step(0.5, fract(t * 0.7));
+    #elif TYPE == 3
+      // shield dome: hex-ish lattice, scan band climbing it, bright at the silhouette
+      vec2 g = abs(fract(vec2(atan(vLocal.z, vLocal.x) * 3.82, vLocal.y * 9.0 + 0.5 * step(0.5, fract(atan(vLocal.z, vLocal.x) * 1.91)))) - 0.5);
+      float lat = 1.0 - smoothstep(0.4, 0.48, max(g.x, g.y));
+      float band = smoothstep(0.9, 1.0, fract(vLocal.y * 1.5 - t * 0.3));
+      col = neon * (0.04 + lat * 0.35 + fres * 0.5 + band * 0.9);
+    #else
+      // landing deck: dark plate, neon rim, ring of landing lights chasing round
+      float r = length(vLocal.xz);
+      col = vec3(0.03, 0.03, 0.035);
+      if (vN.y > 0.5) {
+        col += neon * (1.0 - smoothstep(0.0, 0.02, abs(r - 0.92))) * 1.6;
+        float a = atan(vLocal.z, vLocal.x) / 6.2832;
+        col += vec3(1.0, 0.9, 0.7) * step(0.8, fract(a * 24.0 - t)) * (1.0 - smoothstep(0.0, 0.03, abs(r - 0.7))) * 2.0;
+      } else col += neon * 1.2;
+    #endif
+    float fo = uFocus[district];
+    col *= mix(1.0, mix(0.35, 1.6, fo), uDim);
+    #if TYPE == 0 || TYPE == 1 || TYPE == 3
+      float fogF = 1.0 - exp(-pow(length(vWorld - cameraPosition) * uFogDensity, 2.0));
+      col *= 1.0 - fogF;
+      ${safeChunk}
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    #else
+      ${fogChunk}
+    #endif
+  }
+`;
+
+const FEATURE_TYPES = ["orb", "reactor", "dish", "dome", "deck"] as const;
+const featureGeometry = (type: (typeof FEATURE_TYPES)[number]) => {
+  switch (type) {
+    case "orb":
+      return new THREE.IcosahedronGeometry(1, 2);
+    case "reactor":
+      return new THREE.CircleGeometry(1, 48);
+    case "dish": // a shallow bowl opening upward, rim at y ≈ 0.46
+      return new THREE.SphereGeometry(1, 32, 8, 0, Math.PI * 2, 0, Math.PI * 0.32).rotateX(Math.PI).translate(0, 1, 0);
+    case "dome":
+      return new THREE.SphereGeometry(1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+    default:
+      return new THREE.CylinderGeometry(1, 1, 0.06, 40).translate(0, 0.03, 0);
+  }
+};
+
 // ---------- maglev guideways: concrete beam, guide lights, and trains gliding along ----------
 const railFrag = /* glsl */ `
   ${common}
@@ -504,8 +599,8 @@ const railFrag = /* glsl */ `
     col += uSignal * edgeL * 0.6 * (0.6 + 0.4 * step(0.5, fract(vAlong * 6.0 - uTime * 2.0)));
     col += uCopper * 0.5 * step(vN.y, -0.5); // lit underside
     // trains: a few per line, lit windows along the sides, a bright nose and tail
-    float spacing = 5.0;
-    float speed = 1.3;
+    float spacing = 3.6;
+    float speed = 1.5;
     float sAlong = vAlong - uTime * speed * (hash(vec2(vTrace.z, 2.0)) > 0.5 ? 1.0 : -1.0) + vTrace.z * 17.0;
     float k = fract(sAlong / spacing) * spacing; // 0..spacing
     float train = step(k, 0.9);
@@ -696,7 +791,7 @@ const groundFrag = /* glsl */ `
       if (d < 0.0 && coreEdge < 0.0) col += uNeon[i] * 0.012;
       vec3 ink = mix(uCopper, uSignal, f);
       col += ink * (line * mix(0.35, 0.9, f) + bracket * mix(1.4, 3.0, f));
-      if (f > 0.01) col += uSignal * signature(i, vWorld, 0.0) * f * 0.7;
+      if (f > 0.01) col += mix(uSignal, uNeon[i], 0.55) * signature(i, vWorld, 0.0) * f * 0.7;
     }
     ${fogChunk}
   }
@@ -712,6 +807,7 @@ export default function Die({ plan, palette, onEnter }: Props) {
   const roundRef = useRef<THREE.InstancedMesh>(null);
   const twistRef = useRef<THREE.InstancedMesh>(null);
   const railsRef = useRef<THREE.InstancedMesh>(null);
+  const featureRefs = useRef<(THREE.InstancedMesh | null)[]>([]);
   const tracesRef = useRef<THREE.InstancedMesh>(null);
   const spiresRef = useRef<THREE.InstancedMesh>(null);
   const tanksRef = useRef<THREE.InstancedMesh>(null);
@@ -765,13 +861,20 @@ export default function Die({ plan, palette, onEnter }: Props) {
       m.defines = defines;
       return m;
     };
-    const drones = glow(shader(droneVert, droneFrag, { uScale: { value: 60 } }));
+    const drones = glow(shader(droneVert, droneFrag, { uScale: { value: 70 } }));
+    const features = FEATURE_TYPES.map((_, type) => {
+      const m = shader(featureVert, featureFrag);
+      m.defines = { TYPE: type };
+      m.side = THREE.DoubleSide;
+      return type === 0 || type === 1 || type === 3 ? glow(m) : m;
+    });
     return {
       parts: blocks(),
       round: blocks({ ROUND: "" }),
       twist: blocks({ TWIST: "" }),
       rails: shader(railVert, railFrag),
       drones,
+      features,
       traces: shader(traceVert, traceFrag),
       spires: shader(propVert, spireFrag, accents),
       tanks: shader(propVert, tankFrag),
@@ -852,7 +955,16 @@ export default function Die({ plan, palette, onEnter }: Props) {
       "aProp",
       new THREE.InstancedBufferAttribute(new Float32Array(plan.screens.flatMap((x) => [x.district, x.seed])), 2),
     );
-    return { parts, round, twist, rails, drones, traces, spires, tanks, lanes, halos, beams, screens };
+    const featureList = FEATURE_TYPES.map((type) => plan.features.filter((f) => f.type === type));
+    const features = FEATURE_TYPES.map((type, i) => {
+      const g = featureGeometry(type);
+      g.setAttribute(
+        "aProp",
+        new THREE.InstancedBufferAttribute(new Float32Array(featureList[i].flatMap((f, k) => [f.district, k * 0.37])), 2),
+      );
+      return g;
+    });
+    return { featureList, features, parts, round, twist, rails, drones, traces, spires, tanks, lanes, halos, beams, screens };
   }, [plan, byShape]);
 
   useLayoutEffect(() => {
@@ -884,6 +996,14 @@ export default function Die({ plan, palette, onEnter }: Props) {
       parts.setMatrixAt(byShape[0].length + i, m);
     });
     parts.instanceMatrix.needsUpdate = true;
+
+    const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.55);
+    geometries.featureList.forEach((list, type) => {
+      const mesh = featureRefs.current[type];
+      if (!mesh) return;
+      list.forEach((f, i) => mesh.setMatrixAt(i, m.compose(pos.set(f.x, f.y, f.z), type === 2 ? tilt : flat, s.setScalar(f.r))));
+      mesh.instanceMatrix.needsUpdate = true;
+    });
 
     const rails = railsRef.current!;
     plan.rails.forEach((r, i) => rails.setMatrixAt(i, segment(r.x1, r.z1, r.x2, r.z2, r.y, 0.05, 0.075)));
@@ -919,7 +1039,7 @@ export default function Die({ plan, palette, onEnter }: Props) {
       screens.setMatrixAt(i, m.compose(pos.set(x.x, x.y, x.z), q, s.set(x.w, x.h, 1)));
     });
     screens.instanceMatrix.needsUpdate = true;
-  }, [plan, byShape]);
+  }, [plan, byShape, geometries]);
 
   useFrame((_, dt) => {
     uTime.value = (uTime.value + dt) % 1000;
@@ -936,8 +1056,10 @@ export default function Die({ plan, palette, onEnter }: Props) {
 
   useLayoutEffect(
     () => () => {
-      Object.values(materials).forEach((m) => m.dispose());
-      Object.values(geometries).forEach((g) => g.dispose());
+      Object.values(materials).flat().forEach((m) => m.dispose());
+      Object.values(geometries)
+        .flat()
+        .forEach((g) => g instanceof THREE.BufferGeometry && g.dispose());
     },
     [materials, geometries],
   );
@@ -978,6 +1100,17 @@ export default function Die({ plan, palette, onEnter }: Props) {
       <instancedMesh ref={roundRef} args={[geometries.round, materials.round, byShape[1].length]} frustumCulled={false} {...hotspot(1)} />
       <instancedMesh ref={twistRef} args={[geometries.twist, materials.twist, byShape[2].length]} frustumCulled={false} {...hotspot(2)} />
       <instancedMesh ref={railsRef} args={[geometries.rails, materials.rails, plan.rails.length]} frustumCulled={false} />
+      {FEATURE_TYPES.map((type, i) => (
+        <instancedMesh
+          key={type}
+          ref={(el) => {
+            featureRefs.current[i] = el;
+          }}
+          args={[geometries.features[i], materials.features[i], geometries.featureList[i].length]}
+          frustumCulled={false}
+          renderOrder={i === 0 || i === 1 || i === 3 ? 2 : 0}
+        />
+      ))}
       <points geometry={geometries.drones} material={materials.drones} frustumCulled={false} renderOrder={2} />
       <instancedMesh ref={halosRef} args={[geometries.halos, materials.halos, plan.halos.length]} frustumCulled={false} renderOrder={2} />
       <instancedMesh ref={screensRef} args={[geometries.screens, materials.screens, plan.screens.length]} frustumCulled={false} renderOrder={2} />
