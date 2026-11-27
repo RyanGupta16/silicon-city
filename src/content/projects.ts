@@ -21,6 +21,7 @@ export type Project = {
   credit?: string; // shown when the work was a fork or a team effort
   live?: string;
   repo?: string; // public repos only
+  demo?: string; // embeddable live demo, shown on the case study
 };
 
 export const projects: Project[] = [
@@ -100,6 +101,7 @@ export const projects: Project[] = [
     ],
     stack: ["PyTorch", "ONNX Runtime Web", "GPT-2 eval", "MiniLM"],
     live: "https://ryangupta16.github.io/ECHO/",
+    demo: "https://ryangupta16.github.io/ECHO/",
     repo: "https://github.com/RyanGupta16/ECHO",
   },
   {
@@ -149,7 +151,6 @@ export const projects: Project[] = [
       { label: "Feature areas", value: "12" },
     ],
     stack: ["Next.js", "Supabase", "Cloudflare R2", "hls.js", "AWS S3 SDK"],
-    live: "https://nexus-green-seven.vercel.app",
   },
   {
     slug: "hughes-oneweb",

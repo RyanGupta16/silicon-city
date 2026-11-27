@@ -116,15 +116,36 @@ Brief: the visited project must outshine, look like its project, explain itself,
   wipe-in), visible in aerial views only; clickable → enter. DOM callouts (`DistrictLabels`) now show only for the
   focused district. Screens: scratchpad `shots/m4f-*.jpeg`.
 
-## Next: M5 Pages
-About + contact copy, ECHO live demo embed, Latent Space moment in Neural Core.
+## M5 Pages — done (2026-11-27)
+- About + contact: `src/content/profile.ts` (verified facts only; `email`/`linkedin`/`resume` optional, render when
+  set). Contact = "I/O pad ring" list, pads numbered in order.
+- ECHO live demo: `Project.demo` → `components/LiveDemo.tsx`, click-to-boot sandboxed iframe of the GitHub Pages
+  build (verified generating stories, no console errors).
+- Latent Space moment: `scene/LatentSpace.tsx`, 2.6k-point hidden-state cloud around ECHO's spire (4 model
+  clusters, forward-pass shell, tokens arcing between clusters), alpha = `rigState.focus[ECHO]`. Module-scope
+  uniforms (React Compiler lint).
+
+## M6 Ship — done except deploy (2026-11-27)
+- SEO: `lib/site.ts` (NEXT_PUBLIC_SITE_URL → VERCEL_PROJECT_PRODUCTION_URL → localhost), metadataBase, title
+  template, OG/Twitter card `public/og.jpg` (real render), per-case-study canonical/OG, `robots.ts`, `sitemap.ts`,
+  styled `not-found.tsx`, theme-color viewport.
+- Resilience: WebGL check + error boundary in `SceneCanvas` → `public/poster.jpg` fallback (tested with WebGL off).
+- Mobile: DPR capped at 1.5 on coarse pointers / <768 px. About panel trimmed on phones.
+- Reduced motion: shader time frozen in Die, DistrictNames, LatentSpace (`STILL`).
+- Rescan fixes: hidden district signs no longer raycast (fake hovers); NEXUS live link removed (Vercel
+  DEPLOYMENT_NOT_FOUND); package-lock.json restored; broken `echo` symlink removed.
+- Verified: all 8 routes load with 0 console errors, anchors + enter/back flight, keyboard tab order, 404.html.
+- Screens + sweep scripts: scratchpad `shot.mjs` / `check.mjs` (playwright-core + system Chrome, serve `out/` on :4173).
+
+## Next
+Deploy to Vercel. Lighthouse pass on the live URL.
 
 ## Open issues
+- Ryan to supply: email / LinkedIn / résumé PDF for contact (profile.ts), school or location for About.
+- NEXUS live deploy is gone; re-add `live:` in projects.ts once redeployed.
+- next 16.4.2 has moderate advisories (fixed in 16.4.6); none reachable in a static export, upgrade anyway.
 - Ryan to confirm: NEXUS has a "Group23" report in the repo — credit teammates? (all 34 commits are Ryan's).
 - Ryan to verify case-study facts (written from READMEs/specs; VigileAI AI modules may be partly in progress).
 - Screenshots work: Chrome installed (Homebrew). Serve `out/` on :4173 and use Playwright MCP.
-- Project copy is minimal (from memory notes); flesh out highlights/stack per repo in M5.
-- Fonts (Geist) and palette in `globals.css` are placeholders until M2.
 - Moiré on fine rooftop grids at wide shots (floorplan on mobile) → fade grid by `fwidth` in M6.
-- Pulses/blinks still animate under reduced motion; consider freezing `uTime` (M6).
 - Screenshot tip: take Playwright screenshots in a separate turn after waiting; parallel calls fire before the canvas mounts.

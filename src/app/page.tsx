@@ -1,6 +1,7 @@
 import Link from "next/link";
 import DieMap from "@/components/DieMap";
 import ProjectLinks from "@/components/ProjectLinks";
+import { profile } from "@/content/profile";
 import { projects } from "@/content/projects";
 
 // Every `data-station` section is a camera stop (src/scene/stations.ts). Order must match the camera poses:
@@ -10,13 +11,20 @@ const station = "pointer-events-none flex min-h-svh items-end pb-16 sm:items-cen
 const panel = "pointer-events-auto max-w-md border border-white/10 bg-wafer/60 p-6 backdrop-blur-sm";
 const kicker = "font-mono text-xs tracking-widest text-copper";
 
+const contacts = [
+  profile.email && { label: profile.email, href: `mailto:${profile.email}` },
+  profile.linkedin && { label: "LINKEDIN", href: profile.linkedin },
+  { label: profile.github.replace("https://", ""), href: profile.github },
+  profile.resume && { label: "RÉSUMÉ (PDF)", href: profile.resume },
+].filter(Boolean) as { label: string; href: string }[];
+
 export default function Home() {
   return (
     <main className="pointer-events-none relative z-10 mx-auto max-w-6xl px-6 sm:px-10">
       <section data-station="package" className="pointer-events-none flex min-h-svh flex-col justify-end pb-20">
         <p className={kicker}>RG-2026 · 7-CORE · SILICON CITY</p>
         <h1 className="mt-3 text-5xl font-semibold tracking-tight sm:text-7xl">Ryan Gupta</h1>
-        <p className="mt-4 max-w-md text-muted">Engineer. Every project here is a district on the die.</p>
+        <p className="mt-4 max-w-md text-muted">{profile.role}. Every project here is a district on the die.</p>
         <p className="mt-10 font-mono text-[10px] tracking-widest text-muted">SCROLL TO DECAP ↓</p>
       </section>
 
@@ -52,18 +60,55 @@ export default function Home() {
 
       <section data-station="about" className={station}>
         <div className={panel}>
-          <h2 className={kicker}>ABOUT</h2>
-          <p className="mt-4 text-muted">About copy lands in M5.</p>
+          <h2 className={kicker}>ABOUT · THE OPERATOR</h2>
+          <p className="mt-4 text-xl font-semibold leading-snug tracking-tight">{profile.intro[0]}</p>
+          <p className="mt-3 text-sm leading-relaxed text-muted">{profile.intro[1]}</p>
+          <ul className="mt-6 space-y-2 sm:space-y-4">
+            {profile.practices.map((x) => (
+              <li key={x.title} className="flex gap-3">
+                <span className="mt-1.5 size-1.5 shrink-0 bg-pulse" />
+                <span>
+                  <span className="block font-mono text-[11px] tracking-widest text-ink">{x.title.toUpperCase()}</span>
+                  <span className="mt-1 hidden text-sm leading-relaxed text-muted sm:block">{x.body}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <dl className="mt-6 grid grid-cols-3 gap-px bg-white/10">
+            {profile.facts.map((f) => (
+              <div key={f.label} className="bg-wafer/90 p-3">
+                <dt className="font-mono text-[9px] tracking-widest text-muted">{f.label.toUpperCase()}</dt>
+                <dd className="mt-1 whitespace-nowrap text-sm font-medium text-pulse sm:text-base">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
-      <section data-station="contact" className={station}>
+      <section id="contact" data-station="contact" className={station}>
         <div className={panel}>
-          <h2 className={kicker}>CONTACT</h2>
-          <p className="mt-4">
-            <a href="https://github.com/RyanGupta16" className="underline decoration-copper underline-offset-4">
-              github.com/RyanGupta16
-            </a>
+          <h2 className={kicker}>CONTACT · I/O PAD RING</h2>
+          <p className="mt-4 text-2xl font-semibold tracking-tight">Open a channel.</p>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            Hiring, building something, or want a tour of a district? Reach me on any pad below.
+          </p>
+          <ul className="mt-6 divide-y divide-white/10 border-y border-white/10 font-mono text-xs tracking-widest">
+            {contacts.map((c, i) => (
+              <li key={c.label}>
+                <a
+                  href={c.href}
+                  {...(c.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  className="group grid grid-cols-[4.5rem_1fr_auto] items-baseline gap-3 py-3 hover:bg-white/5"
+                >
+                  <span className="text-copper">PAD {String(i + 1).padStart(2, "0")}</span>
+                  <span className="truncate text-ink group-hover:text-pulse">{c.label}</span>
+                  <span className="text-muted group-hover:text-pulse">↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 font-mono text-[10px] tracking-widest text-muted">
+            RG-2026 · DESIGNED &amp; BUILT BY {profile.name.toUpperCase()}
           </p>
         </div>
       </section>

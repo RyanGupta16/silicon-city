@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { projects } from "@/content/projects";
 import type { Floorplan } from "./floorplan";
 import type { Palette } from "./palettes";
-import { rigState } from "./stations";
+import { prefersReducedMotion, rigState } from "./stations";
 
 // Game-map district names: a holographic LED sign floating over each district's master tower,
 // readable from the aerial views. Fades out at district stops, where the DOM callout takes over.
@@ -14,6 +14,9 @@ const TEX_W = 1024;
 const TEX_H = 288;
 const ASPECT = TEX_W / TEX_H;
 const uTime = { value: 0 };
+const noRaycast = () => {};
+// Reduced motion: shader time stands still (a lit, frozen city).
+const STILL = prefersReducedMotion();
 
 function drawSign(canvas: HTMLCanvasElement, i: number) {
   const g = canvas.getContext("2d")!;
@@ -136,7 +139,7 @@ export default function DistrictNames({ plan, palette, onEnter }: Props) {
   );
 
   useFrame(({ camera }, dt) => {
-    uTime.value = (uTime.value + dt) % 1000;
+    if (!STILL) uTime.value = (uTime.value + dt) % 1000;
     const lift = THREE.MathUtils.smoothstep(rigState.lift, 0.6, 0.95);
     const focused = Math.max(...rigState.focus);
     signs.forEach((s, i) => {
@@ -148,6 +151,8 @@ export default function DistrictNames({ plan, palette, onEnter }: Props) {
       const u = s.material.uniforms.uAlpha;
       u.value += (goal - u.value) * (1 - Math.exp(-dt * 5));
       mesh.visible = u.value > 0.01;
+      // three.js raycasts invisible meshes too: a faded-out sign must not catch hovers or clicks
+      mesh.raycast = u.value > 0.3 ? THREE.Mesh.prototype.raycast : noRaycast;
     });
   });
 
@@ -163,7 +168,7 @@ export default function DistrictNames({ plan, palette, onEnter }: Props) {
           material={s.material}
           renderOrder={4}
           onClick={(e) => {
-            if (!onEnter || s.material.uniforms.uAlpha.value < 0.3) return;
+            if (!onEnter) return;
             e.stopPropagation();
             onEnter(s.district);
           }}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import LiveDemo from "@/components/LiveDemo";
 import ProjectLinks from "@/components/ProjectLinks";
 import { getProject, projects } from "@/content/projects";
 
@@ -12,7 +13,14 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/work/[slug]">): Promise<Metadata> {
   const p = getProject((await params).slug);
-  return p ? { title: `${p.title} — Ryan Gupta`, description: p.tagline } : {};
+  if (!p) return {};
+  const url = `/work/${p.slug}/`;
+  return {
+    title: p.title,
+    description: p.tagline,
+    alternates: { canonical: url },
+    openGraph: { url, title: `${p.title} · Ryan Gupta`, description: p.tagline, images: ["/og.jpg"] },
+  };
 }
 
 const kicker = "font-mono text-xs tracking-widest text-copper";
@@ -55,6 +63,16 @@ export default async function WorkPage({ params }: PageProps<"/work/[slug]">) {
           <h3 className={`${kicker} mt-8`}>02 · THE PROBLEM</h3>
           <p className="mt-4 leading-relaxed text-muted">{p.problem}</p>
         </div>
+
+        {p.demo && (
+          <div className={panel}>
+            <h2 className={kicker}>LIVE · TRY IT</h2>
+            <p className="mt-4 text-sm leading-relaxed text-muted">
+              The real thing, not a recording: the trained models run in this page.
+            </p>
+            <LiveDemo src={p.demo} title={p.title} />
+          </div>
+        )}
 
         <div className={panel}>
           <h2 className={kicker}>03 · WHAT I BUILT</h2>

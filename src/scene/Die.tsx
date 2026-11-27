@@ -5,11 +5,13 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Floorplan } from "./floorplan";
 import type { Palette } from "./palettes";
-import { rigState } from "./stations";
+import { prefersReducedMotion, rigState } from "./stations";
 
 const FOG_DENSITY = 0.022;
 // Shared, per-frame uniforms (module scope so the React Compiler lets us mutate them).
 const uTime = { value: 0 };
+// Reduced motion: shader time stands still (a lit, frozen city).
+const STILL = prefersReducedMotion();
 const uFocus = { value: [0, 0, 0, 0, 0, 0, 0] };
 const uDim = { value: 0 };
 const uLift = { value: 0 };
@@ -1042,7 +1044,7 @@ export default function Die({ plan, palette, onEnter }: Props) {
   }, [plan, byShape, geometries]);
 
   useFrame((_, dt) => {
-    uTime.value = (uTime.value + dt) % 1000;
+    if (!STILL) uTime.value = (uTime.value + dt) % 1000;
     uLift.value = rigState.lift;
     // Ease the spotlight toward the rig's focus weights.
     const k = 1 - Math.exp(-dt * 4);
