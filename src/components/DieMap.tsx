@@ -9,8 +9,8 @@ const id = (i: number) => String(i + 1).padStart(2, "0");
 // Top-down, x → right, z → down, matching the scene's contact (top-down) view.
 export default function DieMap() {
   return (
-    <div className="pointer-events-auto w-full max-w-2xl border border-white/10 bg-wafer/70 backdrop-blur-md">
-      <header className="flex items-center justify-between border-b border-white/10 px-5 py-3 font-mono text-[10px] tracking-widest">
+    <div className="pointer-events-auto w-full max-w-2xl border border-white/10 bg-wafer/85 backdrop-blur-md">
+      <header className="flex items-center justify-between border-b border-white/10 px-5 py-3 font-mono text-[11px] tracking-widest">
         <span className="text-copper">FLOORPLAN · RG-2026</span>
         <span className="text-muted">DIE 24.000 × 24.000 mm · 7 BLOCKS · SEED {DIE_SEED}</span>
       </header>
@@ -70,18 +70,18 @@ export default function DieMap() {
                 <span className="text-xs text-pulse">{id(i)}</span>
                 <span>
                   <span className="block font-sans text-sm font-semibold text-ink group-hover:text-pulse">{p.title}</span>
-                  <span className="block text-[10px] tracking-widest text-muted">
+                  <span className="block text-[11px] tracking-widest text-muted">
                     {p.district.part} · {p.district.name.toUpperCase()}
                   </span>
                 </span>
-                <span className="text-[10px] text-muted group-hover:text-pulse">→</span>
+                <span className="text-[11px] text-muted group-hover:text-pulse">→</span>
               </a>
             </li>
           ))}
         </ol>
       </div>
 
-      <footer className="border-t border-white/10 px-5 py-3 font-mono text-[10px] tracking-widest text-muted">
+      <footer className="border-t border-white/10 px-5 py-3 font-mono text-[11px] tracking-widest text-muted">
         EACH BLOCK IS A PROJECT · SCROLL TO TOUR THEM · CLICK A BLOCK OR LABEL TO ENTER
       </footer>
     </div>

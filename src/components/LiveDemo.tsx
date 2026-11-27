@@ -9,7 +9,7 @@ export default function LiveDemo({ src, title }: { src: string; title: string })
 
   return (
     <div className="mt-4 overflow-hidden border border-white/10 bg-black/40">
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 font-mono text-[10px] tracking-widest text-muted">
+      <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 font-mono text-[11px] tracking-widest text-muted">
         <span>{on ? "◉ RUNNING IN YOUR BROWSER" : "○ IDLE"}</span>
         <a href={src} target="_blank" rel="noopener noreferrer" className="hover:text-copper">
           OPEN FULL SCREEN ↗
@@ -30,7 +30,7 @@ export default function LiveDemo({ src, title }: { src: string; title: string })
           className="group flex h-56 w-full cursor-pointer flex-col items-center justify-center gap-3 font-mono text-xs tracking-widest text-copper hover:bg-copper/5"
         >
           <span className="border border-copper/60 bg-copper/10 px-4 py-2 group-hover:bg-copper/20">▶ BOOT THE DEMO</span>
-          <span className="text-[10px] text-muted">Loads the models into this tab (a few MB)</span>
+          <span className="text-[11px] text-muted">Loads the models into this tab (a few MB)</span>
         </button>
       )}
     </div>

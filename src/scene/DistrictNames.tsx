@@ -43,8 +43,8 @@ function drawSign(canvas: HTMLCanvasElement, i: number) {
   }
   g.textAlign = "center";
   g.textBaseline = "middle";
-  g.font = `500 34px ${mono}`;
-  g.letterSpacing = "8px";
+  g.font = `600 40px ${mono}`;
+  g.letterSpacing = "5px";
   g.fillText(`${String(i + 1).padStart(2, "0")} · ${p.district.part} · ${p.district.name.toUpperCase()}`, TEX_W / 2, 78);
   let size = 128;
   g.letterSpacing = "6px";

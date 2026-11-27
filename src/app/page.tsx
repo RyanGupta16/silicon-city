@@ -8,7 +8,7 @@ import { projects } from "@/content/projects";
 // package → floorplan → d0..d6 → about → contact.
 // Sections let clicks through to the canvas (district hotspots); only the panels capture them.
 const station = "pointer-events-none flex min-h-svh items-end pb-16 sm:items-center sm:pb-0";
-const panel = "pointer-events-auto max-w-md border border-white/10 bg-wafer/60 p-6 backdrop-blur-sm";
+const panel = "pointer-events-auto max-w-md border border-white/10 bg-wafer/85 p-6 backdrop-blur-md";
 const kicker = "font-mono text-xs tracking-widest text-copper";
 
 const contacts = [
@@ -21,11 +21,11 @@ const contacts = [
 export default function Home() {
   return (
     <main className="pointer-events-none relative z-10 mx-auto max-w-6xl px-6 sm:px-10">
-      <section data-station="package" className="pointer-events-none flex min-h-svh flex-col justify-end pb-20">
+      <section data-station="package" className="pointer-events-none flex min-h-svh flex-col justify-end pb-20 [text-shadow:0_2px_12px_#000]">
         <p className={kicker}>RG-2026 · 7-CORE · SILICON CITY</p>
         <h1 className="mt-3 text-5xl font-semibold tracking-tight sm:text-7xl">Ryan Gupta</h1>
         <p className="mt-4 max-w-md text-muted">{profile.role}. Every project here is a district on the die.</p>
-        <p className="mt-10 font-mono text-[10px] tracking-widest text-muted">SCROLL TO DECAP ↓</p>
+        <p className="mt-10 font-mono text-[11px] tracking-widest text-muted">SCROLL TO DECAP ↓</p>
       </section>
 
       <section data-station="floorplan" className={station}>
@@ -42,7 +42,7 @@ export default function Home() {
             <p className="mt-3 text-sm leading-relaxed text-muted">{p.summary}</p>
             <ul className="mt-4 flex flex-wrap gap-2">
               {p.stack.map((s) => (
-                <li key={s} className="border border-white/15 px-2 py-0.5 font-mono text-[10px]">{s}</li>
+                <li key={s} className="border border-white/15 px-2 py-0.5 font-mono text-[11px]">{s}</li>
               ))}
             </ul>
             <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -77,7 +77,7 @@ export default function Home() {
           <dl className="mt-6 grid grid-cols-3 gap-px bg-white/10">
             {profile.facts.map((f) => (
               <div key={f.label} className="bg-wafer/90 p-3">
-                <dt className="font-mono text-[9px] tracking-widest text-muted">{f.label.toUpperCase()}</dt>
+                <dt className="font-mono text-[10px] tracking-widest text-muted">{f.label.toUpperCase()}</dt>
                 <dd className="mt-1 whitespace-nowrap text-sm font-medium text-pulse sm:text-base">{f.value}</dd>
               </div>
             ))}
@@ -107,7 +107,7 @@ export default function Home() {
               </li>
             ))}
           </ul>
-          <p className="mt-6 font-mono text-[10px] tracking-widest text-muted">
+          <p className="mt-6 font-mono text-[11px] tracking-widest text-muted">
             RG-2026 · DESIGNED &amp; BUILT BY {profile.name.toUpperCase()}
           </p>
         </div>

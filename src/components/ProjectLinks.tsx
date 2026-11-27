@@ -7,7 +7,7 @@ export default function ProjectLinks({ project }: { project: Project }) {
     project.repo && { label: "GITHUB ↗", href: project.repo },
   ].filter(Boolean) as { label: string; href: string }[];
 
-  if (links.length === 0) return <span className="font-mono text-[10px] tracking-widest text-muted">PRIVATE BUILD</span>;
+  if (links.length === 0) return <span className="font-mono text-[11px] tracking-widest text-muted">PRIVATE BUILD</span>;
   return (
     <>
       {links.map((l) => (

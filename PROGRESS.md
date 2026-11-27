@@ -137,13 +137,17 @@ Brief: the visited project must outshine, look like its project, explain itself,
 - Verified: all 8 routes load with 0 console errors, anchors + enter/back flight, keyboard tab order, 404.html.
 - Screens + sweep scripts: scratchpad `shot.mjs` / `check.mjs` (playwright-core + system Chrome, serve `out/` on :4173).
 
+### Pre-launch (2026-11-28)
+- Next.js 16.4.2 → 16.4.6 (security; 7 moderate advisories), `experimental.agentUpgrade: "security"`. Audit clean.
+- Readability pass: `--muted` lifted to #aba3bb, panels 85% opaque + blur-md, 9/10 px type → 10/11 px, HUD above
+  content (z-20) with an opaque top scrim + text shadow, hero text shadow, larger sign subtitle.
+
 ## Next
-Deploy to Vercel. Lighthouse pass on the live URL.
+Embed Ryan's URLs (coming), then push + deploy to Vercel. Lighthouse pass on the live URL.
 
 ## Open issues
 - Ryan to supply: email / LinkedIn / résumé PDF for contact (profile.ts), school or location for About.
 - NEXUS live deploy is gone; re-add `live:` in projects.ts once redeployed.
-- next 16.4.2 has moderate advisories (fixed in 16.4.6); none reachable in a static export, upgrade anyway.
 - Ryan to confirm: NEXUS has a "Group23" report in the repo — credit teammates? (all 34 commits are Ryan's).
 - Ryan to verify case-study facts (written from READMEs/specs; VigileAI AI modules may be partly in progress).
 - Screenshots work: Chrome installed (Homebrew). Serve `out/` on :4173 and use Playwright MCP.

@@ -33,12 +33,17 @@ export default function Hud() {
   }, []);
 
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 z-10 font-mono text-[10px] tracking-widest text-muted">
-      <div className="absolute left-4 top-4 flex flex-col gap-1 sm:left-6 sm:top-6">
+    <div
+      aria-hidden
+      className="pointer-events-none fixed inset-0 z-20 font-mono text-[11px] tracking-widest text-muted [text-shadow:0_1px_3px_#000,0_0_8px_#000]"
+    >
+      {/* scrim: keeps the readouts legible over bright towers and over panels scrolling beneath */}
+      <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-wafer from-60% to-transparent sm:h-20 sm:from-40%" />
+      <div className="absolute left-4 top-4 z-10 flex flex-col gap-1 sm:left-6 sm:top-6">
         <span className="text-copper">RG-2026</span>
         <span ref={label} className="text-ink" />
       </div>
-      <div className="absolute right-4 top-4 hidden text-right sm:right-6 sm:top-6 sm:block">
+      <div className="absolute right-4 top-4 z-10 hidden text-right sm:right-6 sm:top-6 sm:block">
         <span ref={coords} />
         <div>CLK 3.20 GHz · VDD 0.75 V</div>
       </div>

@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
 }
 
 const kicker = "font-mono text-xs tracking-widest text-copper";
-const panel = "pointer-events-auto border border-white/10 bg-wafer/70 p-6 backdrop-blur-md sm:p-8";
+const panel = "pointer-events-auto border border-white/10 bg-wafer/85 p-6 backdrop-blur-md sm:p-8";
 
 // Case study, read from inside the district: the persistent canvas flies to a rooftop view of this
 // district (station "w-hero") and pulls back as you read ("w-body").
@@ -39,7 +39,7 @@ export default async function WorkPage({ params }: PageProps<"/work/[slug]">) {
     <main className="pointer-events-none relative z-10 mx-auto max-w-6xl px-6 sm:px-10">
       <section data-station="w-hero" className="pointer-events-none flex min-h-svh flex-col justify-end pb-16">
         <div className={`${panel} max-w-xl`}>
-          <Link href={`/#d${i}`} className="font-mono text-[10px] tracking-widest text-muted hover:text-ink">
+          <Link href={`/#d${i}`} className="font-mono text-[11px] tracking-widest text-muted hover:text-ink">
             ← BACK TO THE DIE
           </Link>
           <p className="mt-8 font-mono text-xs tracking-widest text-pulse">
@@ -50,7 +50,7 @@ export default async function WorkPage({ params }: PageProps<"/work/[slug]">) {
           <div className="mt-6 flex flex-wrap items-center gap-6">
             <ProjectLinks project={p} />
           </div>
-          <p className="mt-10 font-mono text-[10px] tracking-widest text-muted">
+          <p className="mt-10 font-mono text-[11px] tracking-widest text-muted">
             SIGNATURE: {p.district.signature.toUpperCase()} · SCROLL FOR THE DATASHEET ↓
           </p>
         </div>
@@ -91,7 +91,7 @@ export default async function WorkPage({ params }: PageProps<"/work/[slug]">) {
           <dl className="mt-4 grid grid-cols-2 gap-px bg-white/10 sm:grid-cols-4">
             {p.metrics.map((m) => (
               <div key={m.label} className="bg-wafer/90 p-4">
-                <dt className="font-mono text-[10px] tracking-widest text-muted">{m.label.toUpperCase()}</dt>
+                <dt className="font-mono text-[11px] tracking-widest text-muted">{m.label.toUpperCase()}</dt>
                 <dd className="mt-2 text-lg font-medium text-pulse">{m.value}</dd>
               </div>
             ))}

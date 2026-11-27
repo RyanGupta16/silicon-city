@@ -46,14 +46,14 @@ export default function DistrictLabels({ onEnter }: { onEnter: (district: number
           <button
             type="button"
             onClick={() => onEnter(i)}
-            className="pointer-events-auto cursor-pointer whitespace-nowrap border border-copper/50 bg-wafer/80 px-2.5 py-1.5 text-left font-mono backdrop-blur-sm transition-colors hover:border-pulse group-data-[active=true]:border-pulse"
+            className="pointer-events-auto cursor-pointer whitespace-nowrap border border-copper/50 bg-wafer/90 px-2.5 py-1.5 text-left font-mono backdrop-blur-sm transition-colors hover:border-pulse group-data-[active=true]:border-pulse"
           >
-            <span className="flex items-center gap-2 text-[9px] tracking-widest text-copper group-data-[active=true]:text-pulse">
+            <span className="flex items-center gap-2 text-[10px] tracking-widest text-copper group-data-[active=true]:text-pulse">
               <span>{String(i + 1).padStart(2, "0")}</span>
               <span className="hidden group-data-[active=true]:inline">· {p.district.part} · {p.district.name.toUpperCase()}</span>
             </span>
             <span className="mt-0.5 block font-sans text-xs font-semibold text-ink">{p.title}</span>
-            <span className="mt-1 hidden max-w-60 whitespace-normal text-[9px] leading-snug tracking-wide text-pulse group-data-[active=true]:block">
+            <span className="mt-1 hidden max-w-60 whitespace-normal text-[10px] leading-snug tracking-wide text-pulse group-data-[active=true]:block">
               ◉ {p.district.signature}
             </span>
           </button>

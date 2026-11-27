@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function NotFound() {
   return (
     <main className="relative z-10 flex min-h-svh items-center px-6 sm:px-10">
-      <div className="max-w-md border border-white/10 bg-wafer/70 p-6 backdrop-blur-md">
+      <div className="max-w-md border border-white/10 bg-wafer/85 p-6 backdrop-blur-md">
         <p className="font-mono text-xs tracking-widest text-copper">ERR 404 · ADDRESS NOT ON DIE</p>
         <h1 className="mt-3 text-4xl font-semibold tracking-tight">No district here.</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted">
