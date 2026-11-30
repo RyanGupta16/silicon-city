@@ -142,11 +142,19 @@ Brief: the visited project must outshine, look like its project, explain itself,
 - Readability pass: `--muted` lifted to #aba3bb, panels 85% opaque + blur-md, 9/10 px type → 10/11 px, HUD above
   content (z-20) with an opaque top scrim + text shadow, hero text shadow, larger sign subtitle.
 
+### Résumé page (2026-11-28)
+- `/resume/` = chip datasheet of the résumé (`src/content/resume.ts`, transcribed from `public/Ryan_Gupta_Resume.pdf`;
+  `**bold**` = PDF bold). `components/ResumeSheet.tsx`: hero (specs grid, pads, buttons) + sticky view switch
+  DATASHEET | ORIGINAL PDF (PDF in a framed "scanner bay" iframe on ≥sm; phones get open/download buttons) + download.
+  Entries link to their district (`district` slug). Camera stations `r-hero` (low skyline) → `r-body` (high pass).
+- Entry points: always-on RÉSUMÉ pad in the HUD (hidden on /resume), hero VIEW RÉSUMÉ / DOWNLOAD PDF, contact pad.
+  `profile.ts` now has email + LinkedIn (from the résumé). Sitemap includes /resume/.
+- When the PDF changes: replace `public/Ryan_Gupta_Resume.pdf` and update `resume.ts` to match.
+
 ## Next
 Embed Ryan's URLs (coming), then push + deploy to Vercel. Lighthouse pass on the live URL.
 
 ## Open issues
-- Ryan to supply: email / LinkedIn / résumé PDF for contact (profile.ts), school or location for About.
 - NEXUS live deploy is gone; re-add `live:` in projects.ts once redeployed.
 - Ryan to confirm: NEXUS has a "Group23" report in the repo — credit teammates? (all 34 commits are Ryan's).
 - Ryan to verify case-study facts (written from READMEs/specs; VigileAI AI modules may be partly in progress).

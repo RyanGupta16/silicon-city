@@ -32,7 +32,7 @@ export const projects: Project[] = [
     period: "Sep 2026",
     district: { name: "Decision Engine", part: "ALU-01", signature: "decision sweep across ranked blocks" },
     summary:
-      "An agent that decides which failed payments are worth contacting. Instead of asking “will this customer pay?”, it asks “does contacting them change anything?” and spends messages only where they do.",
+      "An agent that decides which failed payments are worth contacting. Instead of asking “will this customer pay?”, it asks “does contacting them change anything?” and spends messages only where they do. Built for the Razorpay AI Buildathon.",
     problem:
       "Probability models waste messages on customers who would have paid anyway, and some contacts make things worse by prompting a cancellation. The money is in the persuadable segment, which only a causal model can find.",
     built: [
@@ -56,21 +56,21 @@ export const projects: Project[] = [
     slug: "vigileai",
     title: "VigileAI",
     tagline: "AI copilot for pharmacovigilance case processing, built for 21 CFR Part 11.",
-    period: "Jul 2026",
+    period: "Jun 2026 – Present",
     district: { name: "Secure Enclave", part: "SEC-02", signature: "sealed perimeter, audited at every gate" },
     summary:
       "An AI copilot for drug-safety teams: it extracts adverse events from case reports, suggests MedDRA codes and drafts ICSR narratives for human review and e-signature, inside an FDA-grade audit regime.",
     problem:
       "Pharmacovigilance case processing is slow, manual and regulated. Any AI in the loop has to leave a complete, tamper-evident record of who changed what, and a human must sign off.",
     built: [
-      "Three AI modules: CaseIntake (extraction), CodeAssist (RAG-based MedDRA coding over an HNSW vector index) and ReportDraft (ICSR narratives)",
+      "Three Claude-powered modules: CaseIntake extracts 20+ ICH E2B fields with confidence scores, CodeAssist suggests MedDRA codes by semantic search over 88,345 terms (pgvector, HNSW), and ReportDraft writes ICSR narratives for human approval",
       "Append-only audit log written by database triggers on every case mutation, with before/after values",
-      "RBAC enforced twice, in API middleware and in Supabase row-level security; soft deletes only",
+      "Five-role RBAC enforced twice, in API middleware and in Supabase row-level security, on a multi-tenant schema; soft deletes only",
       "Electronic-signature approval flow and case-number sequencing as database functions",
       "A 30+ page enterprise marketing site, Zod-validated at every API boundary",
     ],
     metrics: [
-      { label: "AI modules", value: "3" },
+      { label: "MedDRA terms searchable", value: "88,345" },
       { label: "Schema migrations", value: "16" },
       { label: "RBAC layers", value: "2" },
       { label: "Compliance target", value: "21 CFR 11" },
@@ -108,51 +108,53 @@ export const projects: Project[] = [
   },
   {
     slug: "mark-xlvii",
-    title: "MARK XLVII",
-    tagline: "A basic open-source voice assistant, forked and rebuilt into a JARVIS that works in a real room.",
-    period: "Oct 2026",
-    district: { name: "Audio / Sensor Hub", part: "ASH-04", signature: "sound waves rippling out from the hub" },
+    title: "MARK XLVII × JobPilot",
+    tagline: "An 11-agent AI system that runs my job search every morning, and the JARVIS voice assistant I command it with.",
+    period: "Oct 2026 – Present",
+    district: { name: "Agent Core", part: "AGT-04", signature: "sound waves rippling out from the agent core" },
     summary:
-      "I forked FatihMakes' open-source MARK XLVII, a basic base model that was half broken as received, and rebuilt it into an assistant I use every day: real speech detection, a wake word tuned on a real room, a voice launcher, eight new function-calling tools and an Iron Man–style HUD.",
+      "This is how I use AI in my own life. JobPilot runs my job search: every morning at 9, eleven agents scan 200+ job boards, vet each company, score every role against my resume, tailor and submit applications, and sort my inbox. MARK XLVII, a JARVIS I rebuilt from a basic open-source assistant, is the voice on top: I ask \"how's the job hunt?\" and it tells me.",
     problem:
-      "The base model couldn't tell speech from noise. Its loudness detector read a 60 Hz mains hum as 100% voiced, so it woke on an empty room and hallucinated transcripts; its wake word was tuned on synthesised speech, and a model it depended on had already been retired.",
+      "A serious job search is a full-time job: hundreds of boards, scam listings, a tailored resume for every role and an inbox to watch. I wanted AI doing that grind every single day, reliably and without inventing anything, so my own time goes to interviews and building.",
     built: [
-      "Silero VAD in place of the RMS loudness test, with the 0.70 threshold set by sweeping real speech against four noise types: broadband-noise leak-through fell from 93% to 0%",
-      "Wake-word gating tuned from real room logs, plus an offline \"Jarvis, wake up\" launcher (Vosk) that starts it fullscreen",
-      "A schema-plus-handler tool registry replacing a 450-line literal and a 24-branch if/elif, carrying 8 new function-calling tools: Calendar, Notes, Reminders, Mail, Spotlight search, a cross-session document workbench with undo, a live article reader and a JobPilot bridge",
-      "Retry and model-fallback chains, so an overloaded or retired Gemini model no longer kills the session",
-      "Vision streamed as camera frames instead of injected user turns, a rebuilt HUD driven by real telemetry, and the project's first tests",
+      "JobPilot: 11 cooperating agents (Hunter, Verifier, Intel, Scorer, Tailor, Writer, Form Filler, Calendar, Outreach, Mailer, Strategist) in ~5.5K lines of Python, scheduled by launchd, run headless on Claude Code and backed by a 15-table SQLite schema",
+      "Verify before spending: cross-source dedup merged 223 postings, and scam-language checks plus web-researched vetting of 365 companies blocked 76 fake listings before a single scoring call",
+      "Claude scores every role 0–100 through JSON-schema structured outputs, with hard eligibility rules and a one-line reason for each score; of 1,073 roles scored, just 14 cleared the bar for automatic applications, and the rest go to a review queue or get dropped",
+      "A tailored resume and cover letter for every shortlisted role (83 packets so far), guarded by a deterministic fabrication check and an AI-judge critique loop; Playwright then fills and submits Greenhouse, Lever, Ashby and Internshala forms end to end",
+      "Inbox intelligence: 1,046 emails triaged automatically, with interviews and assessments turned into Calendar events and Reminders, and a live FastAPI control panel that updates within 2 seconds of every action",
+      "MARK XLVII: rebuilt a basic open-source voice assistant into my daily driver with Silero VAD (noise leak-through 93% → 0%), real-room wake-word tuning and 8 new function-calling tools, including the JobPilot bridge that speaks my daily job report",
     ],
     metrics: [
-      { label: "Noise leak-through", value: "93% → 0%" },
-      { label: "New tools", value: "8" },
-      { label: "Room audio filtered", value: "76%" },
+      { label: "Roles screened", value: "1,597" },
+      { label: "AI agents", value: "11" },
+      { label: "Daily runs so far", value: "37" },
     ],
-    stack: ["Python", "Gemini Live API", "Silero VAD", "openWakeWord", "Vosk", "AppleScript"],
+    stack: ["Python", "Claude Code (headless)", "Structured outputs", "Playwright", "FastAPI", "SQLite", "Gemini Live API", "Silero VAD"],
     credit:
-      "Fork of FatihMakes' open-source MARK XLVII, a basic base model. Everything listed here is my work, built on top of the original code.",
+      "JobPilot is entirely my own work. MARK XLVII is a fork of FatihMakes' open-source base model; everything listed for it is what I built on top.",
     repo: "https://github.com/RyanGupta16/Mark-XLVII",
   },
   {
     slug: "nexus",
     title: "NEXUS",
     tagline: "A social platform for gamers: clips, live streams, squads and ranked play.",
-    period: "Mar – Apr 2026",
+    period: "Jan 2026 – Present",
     district: { name: "Media Engine", part: "MED-05", signature: "video frames streaming up the towers" },
     summary:
-      "A full social platform for gamers: upload clips and videos, go live, join communities and squads, find players and climb ranked. Media goes straight from the browser to object storage and plays back over HLS.",
+      "A social platform for gamers that I built solo and shipped live: upload clips and videos, go live, join communities and squads, find players and climb ranked. Media goes straight from the browser to object storage and plays back over HLS.",
     problem:
       "Video is the heaviest thing a social app handles. Routing uploads through the app server is slow and expensive, and playback needs adaptive streaming to feel instant.",
     built: [
       "Direct-to-storage uploads to Cloudflare R2 with presigned and multipart URLs",
       "HLS playback with hls.js for clips, videos and live streams",
       "Live-stream lifecycle API: register, check, mark active, end",
-      "Communities, squads, find-players, ranked, trending, inbox and notifications on Supabase",
+      "Communities, squads, find-players, ranked, trending, DMs and notifications on Supabase: 34 pages over a 24-table schema with row-level security on every table",
     ],
     metrics: [
+      { label: "Pages", value: "34" },
+      { label: "Tables behind RLS", value: "24" },
       { label: "Upload path", value: "browser → R2" },
       { label: "Playback", value: "HLS" },
-      { label: "Feature areas", value: "12" },
     ],
     stack: ["Next.js", "Supabase", "Cloudflare R2", "hls.js", "AWS S3 SDK"],
     live: "https://www.nexusgame.buzz",
@@ -171,8 +173,9 @@ export const projects: Project[] = [
       "Live operations dashboard with terminal counts and a site map",
       "Searchable device list with server-side sorting and paging",
       "Per-terminal pages: signal quality, throughput, traffic and availability charts, plus an online/offline status timeline",
-      "Monthly and daily consumption reports with CSV export; usage alerts pushed live over STOMP",
-      "Role- and group-scoped access, shipped as a two-stage Docker image served by Nginx",
+      "Monthly and daily consumption reports with CSV export, and usage and state-change alerts pushed live over STOMP/WebSockets, each enriched so it names its terminal and links straight to it",
+      "Role- and group-scoped access, plus the backend access spec (JWT-scoped groups, IDOR checks) I wrote for the Spring Boot team",
+      "Shipped as a two-stage Docker image served by Nginx, delivered in five weeks working AI-first with Claude Code",
     ],
     metrics: [
       { label: "Internship", value: "5 weeks" },
@@ -186,7 +189,7 @@ export const projects: Project[] = [
   {
     slug: "placementiq",
     title: "PlacementIQ",
-    tagline: "Campus placement platform with AI resume analysis and mock interviews. The first one.",
+    tagline: "My first shipped product: a campus placement platform with AI resume feedback and mock interviews.",
     period: "Dec 2025 – Jan 2026",
     district: { name: "Boot ROM", part: "ROM-07", signature: "the boot sequence, lighting up in order" },
     summary:

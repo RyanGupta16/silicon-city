@@ -12,7 +12,7 @@ const pose = (p: [number, number, number], t: [number, number, number]): Pose =>
   target: new THREE.Vector3(...t),
 });
 
-// Camera stop for each station key. Home: package, floorplan, d0..d6, about, contact.
+// Camera stop for each station key. Home: package, floorplan, d0..d6, about, contact. Résumé: r-hero, r-body.
 // Case-study pages (/work/[slug]): w{i}-hero is a rooftop-level view inside district i, w{i}-body pulls back.
 function buildPoses(plan: Floorplan): Record<string, Pose> {
   const poses: Record<string, Pose> = {
@@ -20,6 +20,9 @@ function buildPoses(plan: Floorplan): Record<string, Pose> {
     floorplan: pose([20, 25, 31], [-7.5, 0, 4]),
     about: pose([-22, 26, 18], [0, 0, 0]),
     contact: pose([0, 38, 0.01], [0, 0, 0]),
+    // Résumé (/resume): a low skyline across the whole city, then a high pass over the die while reading.
+    "r-hero": pose([-17, 8.5, 21], [2, 1.6, -2]),
+    "r-body": pose([6, 34, 20], [0, 0, 0]),
   };
   plan.districts.forEach((r, i) => {
     const cx = r.x + r.w / 2;
@@ -43,7 +46,7 @@ function buildPoses(plan: Floorplan): Record<string, Pose> {
 // Portrait screens are narrow: pull the wide shots back so the whole chip fits.
 function portraitPoses(poses: Record<string, Pose>): Record<string, Pose> {
   const out: Record<string, Pose> = { ...poses };
-  for (const key of ["package", "floorplan", "about", "contact"]) {
+  for (const key of ["package", "floorplan", "about", "contact", "r-hero", "r-body"]) {
     const p = poses[key];
     out[key] = { pos: p.target.clone().lerp(p.pos, 1.75), target: p.target.clone() };
   }

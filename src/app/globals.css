@@ -27,3 +27,24 @@ html {
 body {
   font-family: var(--font-sans);
 }
+
+/* Résumé scanner bay: a thin cyan line sweeps down the framed PDF. */
+.scan-bay::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--pulse), transparent);
+  box-shadow: 0 0 12px var(--pulse);
+  pointer-events: none;
+  animation: scan-sweep 5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes scan-sweep {
+  0% { top: 0; opacity: 0; }
+  8%, 92% { opacity: 0.8; }
+  100% { top: 100%; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-bay::after { display: none; }
+}

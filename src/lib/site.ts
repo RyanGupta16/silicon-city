@@ -6,6 +6,6 @@ export const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ?? (vercel ? `https://${vercel}` : "http://localhost:3000")
 ).replace(/\/$/, "");
 
-export const SITE_TITLE = "Ryan Gupta · Silicon City";
+export const SITE_TITLE = "Ryan Gupta · Software Engineer";
 export const SITE_DESCRIPTION =
-  "Portfolio of Ryan Gupta, engineer. A 3050 New York built on a silicon die: every project is a district you can fly into.";
+  "Ryan Gupta builds AI agents and the products around them: LLM pipelines, Python and TypeScript backends, full-stack apps. Explore seven shipped projects as districts of a city built on a silicon die.";

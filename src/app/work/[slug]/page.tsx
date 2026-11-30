@@ -25,6 +25,13 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
 
 const kicker = "font-mono text-xs tracking-widest text-copper";
 const panel = "pointer-events-auto border border-white/10 bg-wafer/85 p-6 backdrop-blur-md sm:p-8";
+// Columns per metric count, so the grid never ends in an empty cell (full class names for Tailwind).
+const METRIC_COLS: Record<number, string> = {
+  1: "grid-cols-1",
+  2: "grid-cols-2",
+  3: "grid-cols-1 sm:grid-cols-3",
+  4: "grid-cols-2 sm:grid-cols-4",
+};
 
 // Case study, read from inside the district: the persistent canvas flies to a rooftop view of this
 // district (station "w-hero") and pulls back as you read ("w-body").
@@ -88,7 +95,7 @@ export default async function WorkPage({ params }: PageProps<"/work/[slug]">) {
 
         <div className={panel}>
           <h2 className={kicker}>04 · CHARACTERISTICS</h2>
-          <dl className="mt-4 grid grid-cols-2 gap-px bg-white/10 sm:grid-cols-4">
+          <dl className={`mt-4 grid gap-px bg-white/10 ${METRIC_COLS[p.metrics.length] ?? METRIC_COLS[4]}`}>
             {p.metrics.map((m) => (
               <div key={m.label} className="bg-wafer/90 p-4">
                 <dt className="font-mono text-[11px] tracking-widest text-muted">{m.label.toUpperCase()}</dt>
