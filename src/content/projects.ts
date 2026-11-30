@@ -49,6 +49,7 @@ export const projects: Project[] = [
       { label: "Policy rules", value: "12" },
     ],
     stack: ["Next.js 16", "FastAPI", "scikit-learn", "Razorpay", "Claude Haiku"],
+    live: "https://recoverops-drab.vercel.app",
     repo: "https://github.com/RyanGupta16/RecoverOps",
   },
   {
@@ -75,6 +76,7 @@ export const projects: Project[] = [
       { label: "Compliance target", value: "21 CFR 11" },
     ],
     stack: ["Next.js 15", "Supabase", "PostgreSQL + pgvector", "Claude", "Zod"],
+    live: "https://vigileai-navy.vercel.app",
   },
   {
     slug: "echo",
@@ -107,27 +109,29 @@ export const projects: Project[] = [
   {
     slug: "mark-xlvii",
     title: "MARK XLVII",
-    tagline: "A JARVIS-style desktop voice assistant, made usable in a real room.",
+    tagline: "A basic open-source voice assistant, forked and rebuilt into a JARVIS that works in a real room.",
     period: "Oct 2026",
     district: { name: "Audio / Sensor Hub", part: "ASH-04", signature: "sound waves rippling out from the hub" },
     summary:
-      "An open-source voice assistant that I took from broken to daily-usable: proper speech detection, a wake word tuned against a real room, streamed vision and an Iron Man–style HUD.",
+      "I forked FatihMakes' open-source MARK XLVII, a basic base model that was half broken as received, and rebuilt it into an assistant I use every day: real speech detection, a wake word tuned on a real room, a voice launcher, eight new function-calling tools and an Iron Man–style HUD.",
     problem:
-      "As received, half of the assistant didn't work and the rest misfired: loudness-based speech detection triggered on noise, and the wake word was tuned on synthesised speech.",
+      "The base model couldn't tell speech from noise. Its loudness detector read a 60 Hz mains hum as 100% voiced, so it woke on an empty room and hallucinated transcripts; its wake word was tuned on synthesised speech, and a model it depended on had already been retired.",
     built: [
-      "Replaced the RMS loudness test with Silero VAD for speech detection",
-      "Wake-word gating tuned from real room logs instead of synthetic speech",
-      "Vision unified to stream camera frames rather than inject user turns",
-      "Working-session mode, voice mute, clap-to-relaunch and an Iron Man HUD with a readable transcript",
-      "A typed core and an enforced language policy",
+      "Silero VAD in place of the RMS loudness test, with the 0.70 threshold set by sweeping real speech against four noise types: broadband-noise leak-through fell from 93% to 0%",
+      "Wake-word gating tuned from real room logs, plus an offline \"Jarvis, wake up\" launcher (Vosk) that starts it fullscreen",
+      "A schema-plus-handler tool registry replacing a 450-line literal and a 24-branch if/elif, carrying 8 new function-calling tools: Calendar, Notes, Reminders, Mail, Spotlight search, a cross-session document workbench with undo, a live article reader and a JobPilot bridge",
+      "Retry and model-fallback chains, so an overloaded or retired Gemini model no longer kills the session",
+      "Vision streamed as camera frames instead of injected user turns, a rebuilt HUD driven by real telemetry, and the project's first tests",
     ],
     metrics: [
-      { label: "My commits", value: "11" },
-      { label: "Speech detection", value: "Silero VAD" },
-      { label: "Wake tuning", value: "real room" },
+      { label: "Noise leak-through", value: "93% → 0%" },
+      { label: "New tools", value: "8" },
+      { label: "Room audio filtered", value: "76%" },
     ],
-    stack: ["Python", "Silero VAD", "Speech recognition", "Computer vision"],
-    credit: "Fork of FatihMakes' open-source MARK XLVII. Everything listed here is my work, in 11 commits on top of the original.",
+    stack: ["Python", "Gemini Live API", "Silero VAD", "openWakeWord", "Vosk", "AppleScript"],
+    credit:
+      "Fork of FatihMakes' open-source MARK XLVII, a basic base model. Everything listed here is my work, built on top of the original code.",
+    repo: "https://github.com/RyanGupta16/Mark-XLVII",
   },
   {
     slug: "nexus",
@@ -151,6 +155,7 @@ export const projects: Project[] = [
       { label: "Feature areas", value: "12" },
     ],
     stack: ["Next.js", "Supabase", "Cloudflare R2", "hls.js", "AWS S3 SDK"],
+    live: "https://www.nexusgame.buzz",
   },
   {
     slug: "hughes-oneweb",
