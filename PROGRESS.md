@@ -151,7 +151,7 @@ Brief: the visited project must outshine, look like its project, explain itself,
   `profile.ts` now has email + LinkedIn (from the résumé). Sitemap includes /resume/.
 - When the PDF changes: replace `public/Ryan_Gupta_Resume.pdf` and update `resume.ts` to match.
 
-## Launch (2026-12-01) — LIVE at https://silicon-city-three.vercel.app
+## Launch (2026-12-01) — LIVE at https://rgchip.vercel.app (NEXT_PUBLIC_SITE_URL set in Vercel; ryan-gupta.vercel.app and silicon-city-three.vercel.app also serve it)
 - GitHub: RyanGupta16/silicon-city (public). Vercel project `silicon-city`, Git-connected: every push to `main` deploys.
 - Live links added: RecoverOps, VigileAI, NEXUS (nexusgame.buzz). MARK XLVII published as RyanGupta16/Mark-XLVII (CC BY-NC fork, credited).
 - District 04 is now "MARK XLVII × JobPilot" (AGT-04 · Agent Core); numbers come from ~/JobPilot/data/jobs.db, never invented.
@@ -163,5 +163,5 @@ Brief: the visited project must outshine, look like its project, explain itself,
 - Résumé PDF still says "on-site in Gurugram from December 2026" and NEXUS "32 routes, 18-table" (repo: 34 pages, 24 tables).
 - PlacementIQ README (public, linked) still describes the old vanilla-JS version.
 - JobPilot numbers are a snapshot (2026-12-01); refresh from jobs.db now and then. Add interview/offer outcomes when they exist.
-- Custom domain: set NEXT_PUBLIC_SITE_URL in Vercel when one is added.
+- Custom domain: update NEXT_PUBLIC_SITE_URL in Vercel if the address changes again.
 - Lighthouse pass on the live URL not yet run.
