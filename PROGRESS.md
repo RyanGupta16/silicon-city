@@ -151,13 +151,17 @@ Brief: the visited project must outshine, look like its project, explain itself,
   `profile.ts` now has email + LinkedIn (from the résumé). Sitemap includes /resume/.
 - When the PDF changes: replace `public/Ryan_Gupta_Resume.pdf` and update `resume.ts` to match.
 
-## Next
-Embed Ryan's URLs (coming), then push + deploy to Vercel. Lighthouse pass on the live URL.
+## Launch (2026-12-01) — LIVE at https://silicon-city-three.vercel.app
+- GitHub: RyanGupta16/silicon-city (public). Vercel project `silicon-city`, Git-connected: every push to `main` deploys.
+- Live links added: RecoverOps, VigileAI, NEXUS (nexusgame.buzz). MARK XLVII published as RyanGupta16/Mark-XLVII (CC BY-NC fork, credited).
+- District 04 is now "MARK XLVII × JobPilot" (AGT-04 · Agent Core); numbers come from ~/JobPilot/data/jobs.db, never invented.
+- Pre-launch audit: copy rewritten for recruiters (hero pitch, About, contact), facts checked against repos, dates match the
+  résumé PDF, About panel fits 1280×720, metric grids size to their count, SEO title "Ryan Gupta · Software Engineer".
+- Ryan's decisions: keep phone number in the public PDF; open to relocation + remote; site dates follow the résumé.
 
 ## Open issues
-- NEXUS live deploy is gone; re-add `live:` in projects.ts once redeployed.
-- Ryan to confirm: NEXUS has a "Group23" report in the repo — credit teammates? (all 34 commits are Ryan's).
-- Ryan to verify case-study facts (written from READMEs/specs; VigileAI AI modules may be partly in progress).
-- Screenshots work: Chrome installed (Homebrew). Serve `out/` on :4173 and use Playwright MCP.
-- Moiré on fine rooftop grids at wide shots (floorplan on mobile) → fade grid by `fwidth` in M6.
-- Screenshot tip: take Playwright screenshots in a separate turn after waiting; parallel calls fire before the canvas mounts.
+- Résumé PDF still says "on-site in Gurugram from December 2026" and NEXUS "32 routes, 18-table" (repo: 34 pages, 24 tables).
+- PlacementIQ README (public, linked) still describes the old vanilla-JS version.
+- JobPilot numbers are a snapshot (2026-12-01); refresh from jobs.db now and then. Add interview/offer outcomes when they exist.
+- Custom domain: set NEXT_PUBLIC_SITE_URL in Vercel when one is added.
+- Lighthouse pass on the live URL not yet run.
