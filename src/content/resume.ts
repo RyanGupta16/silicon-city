@@ -63,7 +63,7 @@ export const resume = {
       district: "vigileai",
       bullets: [
         "Three-stage Claude pipeline from adverse-event PDFs to regulator-ready drafts: **JSON-structured extraction of 20+ ICH E2B fields** with confidence scores, **RAG MedDRA coding** via pgvector **semantic search** (tested on a 625-term stand-in dictionary: right term in the top 3 for 19 of 20 synthetic events), and ICSR narratives behind human approval.",
-        "Designed a **multi-tenant PostgreSQL schema** (15+ tables, 16 migrations) with five-role RBAC enforced in API middleware and Row Level Security, plus an append-only audit log written by database triggers for **FDA 21 CFR Part 11**.",
+        "Designed a **multi-tenant PostgreSQL schema** (17 tables, 20 migrations) with five-role RBAC enforced in API middleware and Row Level Security, plus an append-only audit log written by database triggers for **FDA 21 CFR Part 11**.",
       ],
     },
   ] satisfies ResumeEntry[],

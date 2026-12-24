@@ -72,7 +72,7 @@ export const projects: Project[] = [
     ],
     metrics: [
       { label: "Fields correct (synthetic test)", value: "556 / 560" },
-      { label: "Schema migrations", value: "16" },
+      { label: "Schema migrations", value: "20" },
       { label: "RBAC layers", value: "2" },
       { label: "Compliance target", value: "21 CFR 11" },
     ],
