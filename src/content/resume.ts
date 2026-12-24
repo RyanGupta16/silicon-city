@@ -62,7 +62,7 @@ export const resume = {
       dates: "Jun 2026 – Present",
       district: "vigileai",
       bullets: [
-        "Three-stage Claude pipeline from adverse-event PDFs to regulator-ready drafts: **JSON-structured extraction of 20+ ICH E2B fields** with confidence scores, **RAG MedDRA coding** via pgvector **semantic search over 88,345 terms**, and ICSR narratives behind human approval.",
+        "Three-stage Claude pipeline from adverse-event PDFs to regulator-ready drafts: **JSON-structured extraction of 20+ ICH E2B fields** with confidence scores, **RAG MedDRA coding** via pgvector **semantic search** (tested on a 625-term stand-in dictionary: right term in the top 3 for 19 of 20 synthetic events), and ICSR narratives behind human approval.",
         "Designed a **multi-tenant PostgreSQL schema** (15+ tables, 16 migrations) with five-role RBAC enforced in API middleware and Row Level Security, plus an append-only audit log written by database triggers for **FDA 21 CFR Part 11**.",
       ],
     },
@@ -103,8 +103,8 @@ export const resume = {
       dates: "Sep 2026",
       district: "recoverops",
       bullets: [
-        "**Ranks** failed payments by expected net value (uplift × amount, minus churn and contact cost), not recovery probability; **benchmarked 5 CATE estimators** on a 100k-row randomised experiment and shipped the winner (Qini 0.196).",
-        "FastAPI engine with a 12-rule compliance gate, a hash-chained audit log and a **BM25-grounded** Claude Haiku diagnosis fallback.",
+        "**Ranks** failed payments by expected net value (uplift × amount, minus churn and contact cost), not recovery probability; **benchmarked 5 CATE estimators** on a 100k-row randomised experiment; the X-learner scored best (Qini 0.187).",
+        "FastAPI engine with a 29-rule compliance gate, a hash-chained audit log and a **BM25-grounded** Claude Haiku diagnosis fallback.",
       ],
     },
     {
@@ -115,7 +115,7 @@ export const resume = {
       dates: "Jan 2026 – Present",
       district: "nexus",
       bullets: [
-        "Solo-built **live** platform (32 routes) for clips, streams, squads and DMs: R2 multipart uploads, HLS playback, **18-table RLS schema**.",
+        "Solo-built **live** platform (34 pages) for clips, streams, squads and DMs: R2 multipart uploads, HLS playback, **24-table RLS schema**.",
       ],
     },
   ] satisfies ResumeEntry[],

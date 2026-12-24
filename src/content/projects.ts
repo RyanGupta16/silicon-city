@@ -36,17 +36,17 @@ export const projects: Project[] = [
     problem:
       "Probability models waste messages on customers who would have paid anyway, and some contacts make things worse by prompting a cancellation. The money is in the persuadable segment, which only a causal model can find.",
     built: [
-      "Five CATE estimators (T-, S-, X-, DR-learner and segment priors) trained on a 100k-row randomised experiment and benchmarked on a 20k holdout by PEHE, Qini and τ-correlation; the engine ships the winner",
+      "Five CATE estimators (T-, S-, X-, DR-learner and segment priors) trained on a 100k-row randomised experiment and benchmarked on a 20k holdout by PEHE, Qini and τ-correlation; the X-learner scored best (Qini 0.187, against 0.151 for hand-set segment priors)",
       "Ranking by expected net value: τ·amount − churn-uplift cost − contact cost, with a paired churn-uplift model pricing what a contact can break",
-      "A 12-rule policy gate and a hash-chained audit log, so every decision is cited and verifiable",
+      "A 29-rule policy gate (18 of the rules cite the regulation they enforce) and a hash-chained audit log, so every decision is cited and verifiable",
       "Live SSE decision stream, sleeping-dog ledger and exception queue in a Next.js console over a FastAPI engine",
       "Razorpay test-mode execution and a Claude Haiku diagnosis fallback grounded in BM25 retrieval; both degrade to labelled mocks without keys",
     ],
     metrics: [
       { label: "Estimators benchmarked", value: "5" },
-      { label: "Best Qini (T-learner)", value: "0.196" },
+      { label: "Best Qini (X-learner)", value: "0.187" },
       { label: "Batch decision run", value: "~300 ms" },
-      { label: "Policy rules", value: "12" },
+      { label: "Policy rules", value: "29" },
     ],
     stack: ["Next.js 16", "FastAPI", "scikit-learn", "Razorpay", "Claude Haiku"],
     live: "https://recoverops-drab.vercel.app",
@@ -63,14 +63,15 @@ export const projects: Project[] = [
     problem:
       "Pharmacovigilance case processing is slow, manual and regulated. Any AI in the loop has to leave a complete, tamper-evident record of who changed what, and a human must sign off.",
     built: [
-      "Three Claude-powered modules: CaseIntake extracts 20+ ICH E2B fields with confidence scores, CodeAssist suggests MedDRA codes by semantic search over 88,345 terms (pgvector, HNSW), and ReportDraft writes ICSR narratives for human approval",
+      "Three Claude-powered modules: CaseIntake extracts 20+ ICH E2B fields with confidence scores, CodeAssist suggests MedDRA codes by semantic search (pgvector, HNSW), and ReportDraft writes ICSR narratives for human approval",
       "Append-only audit log written by database triggers on every case mutation, with before/after values",
       "Five-role RBAC enforced twice, in API middleware and in Supabase row-level security, on a multi-tenant schema; soft deletes only",
       "Electronic-signature approval flow and case-number sequencing as database functions",
       "A 30+ page enterprise marketing site, Zod-validated at every API boundary",
+      "Tested on 20 synthetic reports against a 625-term stand-in dictionary, since the full MedDRA dictionary needs a licence: 556 of 560 fields extracted correctly in the lowest of three runs, and the right term in the top 3 for 19 of 20 events",
     ],
     metrics: [
-      { label: "MedDRA terms searchable", value: "88,345" },
+      { label: "Fields correct (synthetic test)", value: "556 / 560" },
       { label: "Schema migrations", value: "16" },
       { label: "RBAC layers", value: "2" },
       { label: "Compliance target", value: "21 CFR 11" },
