@@ -108,7 +108,7 @@ export const projects: Project[] = [
     tagline: "Eleven agents that ran my own job search, and a voice assistant that reported back.",
     period: "Oct – Dec 2026",
     summary:
-      "JobPilot searched 200+ job boards, blocked fake listings, scored each role against my résumé and wrote tailored applications. MARK XLVII is an open-source voice assistant I rebuilt, so I could ask it how the search was going.",
+      "JobPilot searched about 120 company job boards and sites like LinkedIn and Internshala, blocked fake listings, scored each role against my résumé and wrote tailored applications. MARK XLVII is an open-source voice assistant I rebuilt, so I could ask it how the search was going.",
     problem:
       "A serious job search is a full-time job: hundreds of boards, scam listings, a tailored résumé for every role and an inbox to watch. I\u00a0wanted AI to do that work reliably and without inventing anything, so my own time could go to interviews and building.",
     built: [

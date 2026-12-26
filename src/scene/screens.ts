@@ -6,7 +6,7 @@ import { rigState } from "./stations";
 // What the displays show, drawn on canvas. Every view is laid out like one slide: a sentence that says what it shows,
 // the exhibit, and a line on what was measured. Each project has two. The first is a result, and fills in as the object
 // in front of it is assembled (`t`, 0 to 1). Stay, and the second explains how the project works (`t` counts its
-// seconds on show). `s` is a running clock in seconds. Where a view uses sample data or is only a sketch, it says so.
+// seconds on show). `s` is a running clock in seconds. Nothing here is sample data: every figure and step comes from the project itself.
 
 export const SIZE = { width: 1280, height: 720 }; // of the canvas, in pixels
 const UNITS = { wide: 1280, tight: 880 }; // how much fits across: on a phone everything is drawn larger
@@ -14,7 +14,6 @@ const INK = "#f6efe2";
 const DIM = "#bdb9b1";
 const GROUND = "#16181b";
 const ALERT = "#ff8f78";
-const DARK = "#1b1c1f";
 const ink = (a: number) => `rgb(246 239 226 / ${a})`;
 const [SOFT, FAINT, LINE] = [ink(0.46), ink(0.2), ink(0.13)];
 
@@ -27,7 +26,6 @@ const TAU = Math.PI * 2;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (v: number) => clamp(v) ** 2 * (3 - 2 * clamp(v));
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
-const rand = (n: number) => Math.abs(Math.sin(n * 127.1) * 43758.5453) % 1;
 const thousands = (n: number) => Math.round(n).toLocaleString("en");
 
 let family = "sans-serif";
@@ -98,21 +96,21 @@ function slide(f: Frame, heading: [string, string], note: [string, string]): Box
   const top = m + size * 0.76 + 36;
   return { x: m, y: top, w: w - m * 2, h: h - m - 46 - top };
 }
-// Running text with the marked words picked out. Returns nothing: it wraps inside `max`.
-function marked(g: G, str: string, x0: number, y0: number, max: number, size: number, hue: string, on: (nth: number, word: string) => boolean) {
-  let [x, y, n] = [x0, y0, 0];
-  for (const w of str.split(" ")) {
-    const match = w[0] === "*";
-    const word = match ? w.slice(1) : w;
-    font(g, size, 450);
-    const long = g.measureText(word).width;
-    if (x + long > x0 + max) [x, y] = [x0, y + size * 1.48];
-    const lit = match && on(n, word);
-    if (match) n++;
-    if (lit) fill(g, x - 5, y - size * 0.92, long + 10, size * 1.26, 5, hue);
-    text(g, word, x, y, { size, color: lit ? DARK : INK });
-    x += long + size * 0.35;
-  }
+// Named parts, one to a row. They arrive in turn, and on the second view one after another is picked out.
+function listed(f: Frame, b: Box, items: [string, string][]) {
+  const { g, t, view, hue, tight } = f;
+  const step = b.h / items.length;
+  const name = tight ? 230 : 300;
+  const on = view ? Math.floor(t / 2.2) % items.length : -1;
+  items.forEach(([head, detail], i) => {
+    const y = b.y + step * (i + 0.5);
+    g.globalAlpha = smooth(view ? t * 1.4 - i * 0.45 : t * 2 - i * 0.3);
+    if (i) path(g, [[b.x, y - step / 2], [b.x + b.w, y - step / 2]], LINE, 2);
+    fill(g, b.x, y - step * 0.26, 6, step * 0.52, 3, i === on || !view ? hue : FAINT);
+    text(g, head, b.x + 30, y + 11, { size: tight ? 30 : 36, weight: 560 });
+    text(g, detail, b.x + 30 + name, y + 11, { size: tight ? 27 : 33, color: i === on ? INK : DIM });
+    g.globalAlpha = 1;
+  });
 }
 
 // ---- Results.
@@ -248,101 +246,24 @@ const nexus: View = (f) => {
   node(X[2], y, "player", "Viewers", INK);
 };
 
-// Land, 4.5 degrees to a dot, from 77 north to 54 south: 80 bits a row.
-const LAND = "00000e7ff00000000000 0001821fe000087fe000 1ffcf88f800f0fffffff 0ffff0c60037ffffffff 0c7fe1c00077ffffffd0 001fffe0032ffffffc10 000fffe000fffffffe00 000fffc000feeffffc00 000fff00039feffff800 0007fe0002c3ffffea00 0003fc0003e0ffffe000 0001c00007ffefffe000 0000c00007ff79ffc000 000060000ffff8e70000 00000c000fffe0c30000 000005c007ffe0011000 000001f0023fe0020000 000003f8003fc000c000 000003fe003f80002300 000003ff001f80008180 000001ff001f80000500 000000fe001f20001f80 000000fe001f20007f80 000000f8000e00007fc0 000000f8000e00003fc0 000000e0000000000180 000000c0000000000000 00000180000000000004 00000180000000000000 00000080000000000000".split(" ");
-// sample sites as [column, row]
-const SITES = [[13, 7], [19, 9], [24, 17], [27, 20], [38, 5], [41, 7], [44, 13], [42, 18], [45, 22], [50, 9], [57, 11], [57, 13], [62, 8], [66, 10], [70, 20], [72, 22]];
-const FEED = [
-  ["Site 12", "Went offline", true],
-  ["Site 31", "Usage at 80%", false],
-  ["Site 07", "Back online", false],
-  ["Site 24", "Usage at 80%", false],
-  ["Site 18", "Went offline", true],
-  ["Site 12", "Back online", false],
-] as const;
-
 const hughes: View = (f) => {
-  const { g, t, s, hue, tight } = f;
-  const b = slide(f, ["Every terminal in one place", "Every terminal in one place"], ["Sample data. The portal itself is private to Hughes and its customers.", "Sample data. The portal itself is private."]);
-  const list = tight ? 250 : 350;
-  const cell = Math.min((b.w - list - 44) / 80, (b.h - 66) / 30);
-  const at = Math.floor(s / 3.2);
-  const fresh = (s / 3.2) % 1;
-  LAND.forEach((row, r) =>
-    range(80).forEach((c) => {
-      if ((parseInt(row[c >> 2], 16) >> (3 - (c & 3))) & 1) fill(g, b.x + c * cell, b.y + 6 + r * cell, cell * 0.52, cell * 0.52, cell * 0.26, ink(0.24));
-    }),
-  );
-  SITES.forEach(([c, r], i) => {
-    if (t * 1.5 * SITES.length < i) return;
-    const [x, y] = [b.x + c * cell, b.y + 6 + r * cell];
-    const down = i === (at * 5) % SITES.length;
-    if (down) {
-      g.globalAlpha = 1 - fresh;
-      edge(g, x - 10 - fresh * 22, y - 10 - fresh * 22, 20 + fresh * 44, 20 + fresh * 44, 10 + fresh * 22, ALERT, 3);
-      g.globalAlpha = 1;
-    }
-    dot(g, x, y, 11, GROUND);
-    dot(g, x, y, 8, down ? ALERT : hue);
-  });
-  // one terminal's day, on and off
-  const [x0, y0, w] = [b.x, b.y + b.h - 16, 80 * cell];
-  text(g, tight ? "One day" : "One terminal, one day", x0, y0 - 14, { size: 26, color: DIM });
-  [[0, 0.31, 1], [0.31, 0.35, 0], [0.35, 0.78, 1], [0.78, 0.8, 0], [0.8, 1, 1]].forEach(([a, c, on]) => {
-    const end = Math.min(c, t * 1.3);
-    if (end > a) fill(g, x0 + a * w + 1.5, y0, (end - a) * w - 3, 14, 3, on ? hue : ALERT);
-  });
-  // alerts, newest first
-  const x = b.x + b.w - list;
-  text(g, "Live alerts", x, b.y + 24, { color: DIM });
-  const step = 88;
-  g.save();
-  g.beginPath();
-  g.rect(x, b.y + 40, list, b.h - 38);
-  g.clip();
-  const push = smooth(fresh * 5);
-  range(Math.floor((b.h - 40) / step) + 1).forEach((i) => {
-    const [site, what, bad] = FEED[(((at - i) % FEED.length) + FEED.length) % FEED.length];
-    const y = b.y + 46 + (i - 1 + push) * step;
-    g.globalAlpha = (i ? 1 : push) * clamp(t * 4 - i * 0.6);
-    fill(g, x, y + 12, 5, 54, 2.5, bad ? ALERT : hue);
-    text(g, site, x + 24, y + 34, { weight: 560 });
-    text(g, what, x + 24, y + 68, { size: 28, color: DIM });
-  });
-  g.restore();
+  const b = slide(f, ["Every terminal in one place", "Every terminal in one place"], ["History kept for each terminal. The portal is private to Hughes and its customers.", "History for each terminal."]);
+  listed(f, b, [
+    ["Signal quality", "Charted over time"],
+    ["Throughput", "Charted over time"],
+    ["Traffic", "Charted over time"],
+    ["Availability", "With an online and offline timeline"],
+  ]);
 };
 
-// PlacementIQ: the sample from the case study's own demo.
-const RESUME = "Built a *React dashboard with *REST *APIs and a PostgreSQL database. *Deployed it with *Docker.";
-const WANTED = ["React", "REST", "APIs", "Deploy", "Docker", "-TypeScript", "-Design", "-Tests", "-Kubernetes", "-Frontend", "-Engineer", "-Write"];
 const placementiq: View = (f) => {
-  const { g, t, hue, tight } = f;
-  const found = WANTED.filter((w) => w[0] !== "-").length;
-  const b = slide(f, [`${found} of ${WANTED.length} key words found`, `${found} of ${WANTED.length} key words found`], ["Sample résumé and job description. Gemini then suggests concrete fixes.", "Sample résumé and job description."]);
-  const half = b.w * (tight ? 0.47 : 0.44);
-  text(g, "The résumé says", b.x, b.y + 26, { color: DIM });
-  marked(g, RESUME, b.x, b.y + (tight ? 76 : 92), half, tight ? 30 : 40, hue, (n) => t * 7 > n + 1);
-  const left = b.x + b.w * (tight ? 0.54 : 0.52);
-  text(g, "The job asks for", left, b.y + 26, { color: DIM });
-  const [size, tall] = tight ? [28, 46] : [33, 60];
-  let [x, y] = [left, b.y + 48];
-  WANTED.slice(0, tight ? -4 : undefined).forEach((w, i) => {
-    const missing = w[0] === "-";
-    const word = missing ? w.slice(1) : w;
-    font(g, size, 480);
-    const long = g.measureText(word).width + size * 1.1;
-    if (x + long > b.x + b.w) [x, y] = [left, y + tall + 14];
-    g.globalAlpha = clamp(t * 16 - i);
-    if (missing) edge(g, x + 1.5, y + 1.5, long - 3, tall - 3, 5, SOFT, 2.5);
-    else fill(g, x, y, long, tall, 5, hue);
-    text(g, word, x + size * 0.55, y + tall * 0.69, { size, weight: 480, color: missing ? INK : DARK });
-    x += long + 14;
-  });
-  g.globalAlpha = 1;
-  if (tight) text(g, "and 4 more", x + 8, y + tall * 0.69, { size: 28, color: DIM });
-  // the match so far, a piece for each word
-  const piece = (b.w + 8) / WANTED.length;
-  if (!tight) WANTED.forEach((_, i) => fill(g, b.x + i * piece, b.y + b.h - 34, piece - 8, 14, 3, i < found && t * 7 > i + 1 ? hue : FAINT));
+  const b = slide(f, ["Résumé feedback from Gemini", "Résumé feedback from Gemini"], ["The résumé is checked against a job description.", "Checked against a job description."]);
+  listed(f, b, [
+    ["Score", "Fit for the job, out of 100"],
+    ["Keywords", "What the résumé is missing"],
+    ["Strengths", "What already works"],
+    ["Fixes", "Concrete suggestions"],
+  ]);
 };
 
 // This site: how long the last frames took, as they happen.
@@ -368,67 +289,30 @@ const website: View = (f) => {
 
 // ---- How each one works.
 
-// Payments run through three gates, and most are left alone.
 const recoveropsHow: View = (f) => {
-  const { g, t, s, hue, tight } = f;
-  const b = slide(f, ["Would a message change anything?", "Would a message help?"], ["A sketch of the engine. Every decision goes into a hash-chained log.", "A sketch. Every decision is logged."]);
-  const gates = [0.32, 0.565, 0.81].map((k) => b.x + b.w * k);
-  const [y0, y1] = [b.y + 14, b.y + b.h - 62];
-  ["Causal uplift", "Net value", "29 rules"].forEach((name, i) => {
-    fill(g, gates[i] - 3, y0, 6, (y1 - y0) * smooth(t * 1.6 - i * 0.35), 3, hue);
-    text(g, name, gates[i], y1 + 44, { align: "center", weight: 520 });
-  });
-  if (!tight) text(g, "Failed payments", b.x, y1 + 44, { color: DIM });
-  text(g, tight ? "Sent" : "Contacted", b.x + b.w, y1 + 44, { color: DIM, align: "right" });
-  range(46).forEach((i) => {
-    const k = s * 0.11 + i / 46;
-    const lap = Math.floor(k);
-    const x = b.x + b.w * (k % 1);
-    const luck = rand(i + lap * 31);
-    const stop = luck < 0.4 ? 0 : luck < 0.62 ? 1 : luck < 0.76 ? 2 : 3; // the gate it fails, if any
-    const past = stop < 3 ? clamp((x - gates[stop]) / 110) : 0;
-    if (past >= 1) return;
-    g.globalAlpha = (1 - past) * clamp((k % 1) * 14) * clamp((1 - (k % 1)) * 14);
-    dot(g, stop < 3 ? Math.min(x, gates[stop] + 46 * past) : x, y0 + 20 + rand(i * 7 + lap) * (y1 - y0 - 50) + past * past * 60, 11, stop === 3 && x > gates[2] ? hue : ink(0.8));
-  });
-  g.globalAlpha = 1;
+  const b = slide(f, ["Who gets a message", "Who gets a message"], ["Every decision goes into a hash-chained log.", "Every decision is logged."]);
+  listed(f, b, [
+    ["Causal uplift", "Who pays only if contacted"],
+    ["Net value", "Amount won back, less costs"],
+    ["Policy gate", "29 rules, 18 cite a regulation"],
+    ["Audit log", "Every decision is verifiable"],
+  ]);
 };
 
-// A sentence from a report turns into coded fields, and waits for a signature.
-const REPORT = "A *54-year-old *woman developed a *rash two days after starting *amoxicillin *500 *mg.";
-const PULLED = [["Age", "54 years"], ["Sex", "Female"], ["Reaction", "Rash"], ["Medicine", "Amoxicillin"], ["Dose", "500 mg"]];
 const vigileaiHow: View = (f) => {
-  const { g, t, hue, tight } = f;
-  const b = slide(f, ["Claude drafts, a person signs", "Claude drafts, a person signs"], ["Sample report. The database itself records every change.", "Sample report. Every change is logged."]);
-  marked(g, REPORT, b.x, b.y + (tight ? 36 : 44), b.w * (tight ? 0.48 : 0.46), tight ? 32 : 42, hue, (n) => t / 0.8 > Math.min(n, 4) + 1);
-  const [left, row] = [b.x + b.w * 0.56, (b.h - 74) / PULLED.length];
-  // where the case has got to
-  const stage = t < 4.2 ? 0 : t < 5.3 ? 1 : t < 6.4 ? 2 : 3;
-  if (!tight)
-    ["Extract", "Code", "Draft", "Sign"].forEach((name, i) => {
-      const wide = b.w * 0.115;
-      fill(g, b.x + i * wide, b.y + b.h - 58, wide - 12, 5, 2.5, i === stage ? hue : i < stage ? SOFT : FAINT);
-      text(g, name, b.x + i * wide, b.y + b.h - 8, { color: i === stage ? INK : DIM, weight: i === stage ? 560 : 430 });
-    });
-  PULLED.forEach(([name, value], i) => {
-    const top = b.y + 8 + i * row;
-    path(g, [[left, top + row - 2], [b.x + b.w, top + row - 2]], LINE, 2);
-    text(g, name, left, top + row * 0.64, { color: DIM });
-    g.globalAlpha = smooth(t / 0.8 - i - 0.6);
-    text(g, value, b.x + b.w, top + row * 0.64, { align: "right", weight: 560 });
-    g.globalAlpha = 1;
-  });
-  const signed = smooth((t - 6.4) / 1.6);
-  const sy = b.y + b.h - 8;
-  text(g, signed > 0 ? "Approved by" : "Waiting for a signature", left, sy, { color: signed > 0 ? INK : DIM });
-  const from = b.x + b.w - (tight ? 120 : 190);
-  if (signed > 0) path(g, range(Math.floor(60 * signed) + 1).map((i) => [from + (i / 60) * (tight ? 110 : 180), sy - 8 - Math.sin(i * 0.52) * 24 * (1 - i / 80)]), hue, 4);
+  const b = slide(f, ["Claude drafts, a person signs", "Claude drafts, a person signs"], ["The database itself records every change.", "Every change is logged."]);
+  listed(f, b, [
+    ["Extract", "20+ fields, with confidence scores"],
+    ["Code", "MedDRA terms by semantic search"],
+    ["Draft", "The case narrative"],
+    ["Sign", "A reviewer approves with e-signature"],
+  ]);
 };
 
 // The words the network really wrote, one at a time.
 const echoHow: View = (f) => {
   const { g, t, s, hue, tight } = f;
-  const b = slide(f, ["It writes one word at a time", "It writes one word at a time"], ["The GRU's own words, at temperature 0.5. The squares are a sketch of its memory.", "The GRU's own words. The squares are a sketch."]);
+  const b = slide(f, ["It writes one word at a time", "It writes one word at a time"], ["The GRU's own words, at temperature 0.5.", "The GRU's own words."]);
   const prompt = STORY.prompt.split(" ");
   const words = [...prompt, ...STORY.text.split(" ")];
   const shown = Math.min(words.length, prompt.length + Math.floor(t * 2.4));
@@ -442,20 +326,11 @@ const echoHow: View = (f) => {
     x += long + size * 0.28;
   });
   if (shown === words.length || Math.floor(s * 2) % 2) fill(g, x, y - size * 0.76, 4, size, 2, hue);
-  const [cols, rows] = [tight ? 32 : 38, tight ? 2 : 3];
-  const cell = b.w / cols;
-  const into = smooth(((t * 2.4) % 1) * 1.8);
-  range(cols * rows).forEach((i) => {
-    const [a, c] = [rand(i + (shown - 1) * 53), rand(i + shown * 53)];
-    g.globalAlpha = 0.1 + 0.8 * (a + (c - a) * into) ** 2;
-    fill(g, b.x + (i % cols) * cell, b.y + b.h - (rows - Math.floor(i / cols)) * cell, cell - 4, cell - 4, 4, hue);
-  });
-  g.globalAlpha = 1;
 };
 
 // Every stage of a run, what it came to over the two months, and who does it.
 const CREW: [string, string, string, string[]][] = [
-  ["Scan", "1,804", "roles found on 200+ job boards", ["Hunter"]],
+  ["Scan", "1,804", "roles found on company boards and job sites", ["Hunter"]],
   ["Verify", "96", "fake listings blocked before scoring", ["Verifier", "Intel"]],
   ["Score", "1,438", "roles rated from 0 to 100", ["Scorer"]],
   ["Tailor", "106", "résumés and letters fitted to a role", ["Tailor", "Writer"]],
@@ -486,111 +361,33 @@ const markHow: View = (f) => {
 };
 
 const nexusHow: View = (f) => {
-  const { g, t, hue, tight } = f;
-  const b = slide(f, ["Playback starts before the clip has loaded", "It plays while it loads"], ["A sketch of HLS: each piece comes at the quality the connection allows.", "A sketch of streaming, piece by piece."]);
-  const [n, levels, side] = [14, 4, tight ? 92 : 110];
-  const [x0, w, y0, y1] = [b.x + side, (b.w - side) / n, b.y + 18, b.y + b.h - 50];
-  const Y = (level: number) => y1 - ((y1 - y0) * level) / levels;
-  const head = clamp((t * 1.35) / n) * n;
-  range(levels).forEach((i) => path(g, [[x0, Y(i + 1)], [b.x + b.w, Y(i + 1)]], LINE, 2));
-  text(g, "Sharp", b.x, Y(levels) + 10, { size: 28, color: DIM });
-  text(g, "Soft", b.x, Y(1) + 10, { size: 28, color: DIM });
-  range(n).forEach((i) => {
-    const level = i === 0 ? 1 : i === 1 ? 2 : 2 + Math.floor(rand(i + 11) * 2.99);
-    const got = smooth(t * 1.7 + 2.4 - i);
-    if (got <= 0) return;
-    const [x, wide, played] = [x0 + i * w, (w - 6) * got, i < head];
-    g.globalAlpha = played ? 0.2 : 0.09;
-    fill(g, x, Y(level), wide, y1 - Y(level), 0, played ? hue : INK);
-    g.globalAlpha = 1;
-    fill(g, x, Y(level) - 4, wide, 8, 3, played ? hue : SOFT);
-  });
-  const [x, y] = [x0 + (b.w - side - 6) * (head / n), b.y + b.h - 14];
-  fill(g, x0, y - 3, b.w - side - 6, 6, 3, FAINT);
-  fill(g, x0, y - 3, x - x0, 6, 3, hue);
-  dot(g, x, y, 12, INK);
+  const b = slide(f, ["One platform, built alone", "One platform, built alone"], ["Built with Next.js, Supabase and Cloudflare R2.", "Next.js, Supabase and R2."]);
+  listed(f, b, [
+    ["Watch", "Clips, videos and live streams"],
+    ["Team up", "Communities, squads, find players"],
+    ["Compete", "Ranked play and trending"],
+    ["Talk", "Direct messages and notifications"],
+  ]);
 };
 
-// A bare event meets the record the page already holds, and becomes an alert someone can act on.
 const hughesHow: View = (f) => {
-  const { g, t, hue, tight } = f;
-  const b = slide(f, ["Every alert names its terminal", "Every alert names its terminal"], ["Sample data. Pushed live over STOMP, and scoped to each customer's own terminals.", "Sample data, pushed live over STOMP."]);
-  const k = (t * 0.3) % 1;
-  const [join, out] = [smooth(k * 3), smooth(k * 3 - 1.1)];
-  const w = b.w * 0.36;
-  const tall = Math.min((b.h - 34) / 2, 160);
-  const top = b.y + (b.h - tall * 2 - 20) / 2;
-  const card = (x: number, y: number, h: number, name: string, rows: string[][], wide: number) => {
-    fill(g, x, y, wide, h, 8, ink(0.06));
-    const step = h / 3.4;
-    text(g, name, x + 24, y + step * 0.86, { size: 28, color: DIM });
-    rows.forEach(([a, v], i) => {
-      text(g, a, x + 24, y + step * (1.84 + i * 0.94), { size: tight ? 27 : 30, color: DIM });
-      text(g, v, x + wide - 24, y + step * (1.84 + i * 0.94), { size: tight ? 27 : 30, weight: 560, align: "right" });
-    });
-  };
-  const [y1, y2] = [top, top + tall + 20];
-  const meet = [b.x + b.w * 0.45, top + tall + 10];
-  for (const y of [y1 + tall / 2, y2 + tall / 2]) {
-    path(g, [[b.x + w, y], meet], FAINT, 3);
-    if (join < 1) dot(g, b.x + w + (meet[0] - b.x - w) * join, y + (meet[1] - y) * join, 10, hue);
-  }
-  path(g, [meet, [b.x + b.w * 0.52, meet[1]]], FAINT, 3);
-  card(b.x, y1, tall, "Event", [["Terminal", "4127"], ["State", "Offline"]], w);
-  card(b.x, y2, tall, "Saved record", [["Terminal", "4127"], ["Site", "Site 12"]], w);
-  const [x, wide] = [b.x + b.w * 0.53, b.w * 0.47];
-  g.globalAlpha = 0.25 + 0.75 * out;
-  const [y, h] = [meet[1] - 100, 200];
-  fill(g, x, y, wide, h, 8, ink(0.1));
-  fill(g, x, y, 6, h, [8, 0, 0, 8], out > 0.5 ? ALERT : FAINT);
-  text(g, out > 0.5 ? "Site 12 went offline" : "…", x + 32, y + 62, { size: tight ? 32 : 40, weight: 560 });
-  if (out > 0.5) {
-    text(g, "Terminal 4127, just now", x + 32, y + 106, { color: DIM, size: tight ? 26 : 30 });
-    text(g, "Open terminal", x + 32, y + 162, { color: hue, weight: 520 });
-  }
-  g.globalAlpha = 1;
+  const b = slide(f, ["Every alert names its terminal", "Every alert names its terminal"], ["Usage and state-change alerts, pushed live to each group.", "Usage and state alerts, live."]);
+  listed(f, b, [
+    ["Push", "The backend sends it over STOMP"],
+    ["Look up", "The portal finds the terminal"],
+    ["Alert", "A pop-up and the bell name it"],
+    ["Open", "One click to the terminal's page"],
+  ]);
 };
 
-// Two sides of one platform: students practise, the placement cell exports.
-const TALK: [boolean, string][] = [
-  [false, "Tell me about a project you built."],
-  [true, "A dashboard for our college drives."],
-  [false, "What would you do differently?"],
-];
-const SHEET = [["Student", "Branch", "CGPA", "Status"], ["Student 1", "CSE", "8.9", "Shortlisted"], ["Student 2", "IT", "8.1", "Applied"], ["Student 3", "ECE", "9.2", "Interview"], ["Student 4", "CSE", "7.8", "Applied"]];
 const placementiqHow: View = (f) => {
-  const { g, t, hue, tight } = f;
-  const b = slide(f, ["Students practise, placement cells export", t < 5 ? "Students practise" : "Placement cells export"], ["Sample data. An AI mock interview, and every applicant to Excel in one click.", t < 5 ? "An AI mock interview." : "Sample data. To Excel in one click."]);
-  const half = tight ? b.w : b.w * 0.43;
-  if (!tight || t < 5)
-    TALK.reduce((y, [mine, said], i) => {
-      const on = smooth(t * 0.9 - i * 0.9);
-      const rows = wrapped(g, said, half * 0.72, 30, 450);
-      const wide = Math.max(...rows.map((r) => g.measureText(r).width)) + 48;
-      const [x, h] = [mine ? b.x + half - wide : b.x, rows.length * 40 + 34];
-      g.globalAlpha = on;
-      fill(g, x, y + (1 - on) * 18, wide, h, 14, mine ? hue : ink(0.12));
-      rows.forEach((r, k) => text(g, r, x + 24, y + (1 - on) * 18 + 47 + k * 40, { color: mine ? DARK : INK }));
-      g.globalAlpha = 1;
-      return y + h + 16;
-    }, b.y + 10);
-  if (tight && t < 5) return;
-  const [left, wide] = tight ? [b.x, b.w] : [b.x + b.w * 0.5, b.w * 0.5];
-  const row = Math.min(72, b.h / SHEET.length);
-  const cols = [0, 0.29, 0.52, 0.7];
-  SHEET.forEach((cells, r) => {
-    const y = b.y + 6 + r * row;
-    if (r === 0) fill(g, left, y, wide, row - 4, 4, hue);
-    else path(g, [[left, y + row - 4], [left + wide, y + row - 4]], LINE, 2);
-    g.globalAlpha = r === 0 ? 1 : smooth((tight ? t - 5 : t) * 1.6 - r * 0.5);
-    cells.forEach((v, c) => text(g, v, left + 18 + cols[c] * wide, y + row * 0.62, { size: 28, color: r ? INK : DARK, weight: r ? 430 : 560 }));
-    g.globalAlpha = 1;
-  });
-  if (tight) return;
-  const [y, done] = [b.y + b.h - 60, t > 4];
-  if (done) fill(g, left, y, 276, 58, 6, hue);
-  else edge(g, left + 1.5, y + 1.5, 273, 55, 6, SOFT, 2.5);
-  text(g, done ? "Exported to Excel" : "Export to Excel", left + 138, y + 39, { size: 28, weight: 480, align: "center", color: done ? DARK : INK });
+  const b = slide(f, ["Practice and placement together", "Practice and placement"], ["One platform for students and the placement cell.", "For students and placement cells."]);
+  listed(f, b, [
+    ["Interview", "5 HR and 4 technical questions"],
+    ["Feedback", "Written by Gemini after the round"],
+    ["Drives", "Students apply, the cell runs them"],
+    ["Export", "Applicants to Excel in one click"],
+  ]);
 };
 
 // The plan of the city drawing itself, file by file.

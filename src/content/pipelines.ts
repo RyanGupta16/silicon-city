@@ -53,7 +53,7 @@ export const pipelines: Record<string, Stage[]> = {
     { name: "Run in your browser", detail: "Pick a model and a temperature, type a seed and watch it write." },
   ],
   "mark-xlvii": [
-    { name: "Hunter", detail: "Scanned 200+ job boards on a 9 am schedule. Matching postings across boards merged 260 duplicates." },
+    { name: "Hunter", detail: "Scanned about 120 company job boards, plus LinkedIn and Internshala, on a 9 am schedule. Matching postings across boards merged 260 duplicates." },
     {
       name: "Verify before spending",
       detail: "Scam-language checks and web research on 453 companies blocked 96 fake listings before any scoring call.",
