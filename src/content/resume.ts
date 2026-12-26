@@ -114,7 +114,7 @@ export const resume = {
       dates: "Jan 2026 – Present",
       district: "nexus",
       bullets: [
-        "Solo-built **live** platform (34 pages) for clips, streams, squads and DMs: R2 multipart uploads, HLS playback, **24-table RLS schema**.",
+        "Solo-built **live** platform (33 pages) for clips, streams, squads and DMs: R2 multipart uploads, HLS playback, **24-table RLS schema**.",
       ],
     },
   ] satisfies ResumeEntry[],
