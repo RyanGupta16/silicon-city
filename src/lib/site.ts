@@ -8,4 +8,4 @@ export const SITE_URL = (
 
 export const SITE_TITLE = "Ryan Gupta · Software Engineer";
 export const SITE_DESCRIPTION =
-  "Ryan Gupta builds AI agents and the products around them: LLM pipelines, Python and TypeScript backends, full-stack apps. Explore seven shipped projects as districts of a city built on a silicon die.";
+  "Ryan Gupta builds AI agents and the products around them: LLM pipelines, Python and TypeScript backends, full-stack apps. Seven projects, shown as a city built from their real source code.";

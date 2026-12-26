@@ -1,50 +1,240 @@
 @import "tailwindcss";
 
-/* Mirrors the "copper" scene palette (src/scene/palettes.ts), chosen in M2. */
+/* Two arrangements. Wide has the copy beside the scene. Everything else (phones, upright tablets, half a screen) has the
+   scene on top and the copy below. The camera frames its shots by the same rule: isWide in src/scene/stations.ts. */
+@custom-variant wide (@media (width >= 40rem) and (aspect-ratio >= 6/5));
+@custom-variant low (@media (height <= 45rem)); /* a small laptop */
+@custom-variant short (@media (width >= 40rem) and (height < 30rem)); /* a phone on its side */
+
+/* Colours mirror the scene (src/scene/materials.ts): charcoal sky, ivory, and lamp light. Projects add their own colour
+   as --hue (src/content/hues.ts). */
 :root {
-  --wafer: #06040a;
-  --ink: #ece7f2;
-  --muted: #aba3bb;
-  --copper: #c9813f;
-  --pulse: #6fe3f2;
+  --paper: #1f1e1e;
+  --ink: #f6efe2;
+  --muted: #c0bcb4;
+  --accent: #f3b765;
+  --alert: #ff9d88;
+  --hue: var(--accent);
+  --gutter: 1.25rem; /* the page's side margin */
 }
+@media (width >= 40rem) { :root { --gutter: 2.5rem; } }
+@media (width >= 64rem) { :root { --gutter: 4rem; } }
 
 @theme inline {
-  --color-wafer: var(--wafer);
+  --color-paper: var(--paper);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
-  --color-copper: var(--copper);
-  --color-pulse: var(--pulse);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-sans-face);
 }
 
 html {
-  background: var(--wafer);
+  background: var(--paper);
   color: var(--ink);
 }
-
+/* Beside the scene the copy has only the height of the window, so on short ones (small laptops, a phone on its side)
+   it all shrinks a little together. */
+@media (width >= 40rem) and (aspect-ratio >= 6/5) { html { font-size: clamp(75%, 2.25svh, 100%); } }
 body {
   font-family: var(--font-sans);
 }
+@layer base { p, dd, li { text-wrap: pretty; } } /* no last line of one word */
+::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+dialog input:focus-visible { outline: none; } /* the only field in its box, with a caret in it */
 
-/* Résumé scanner bay: a thin cyan line sweeps down the framed PDF. */
-.scan-bay::after {
+.display {
+  font-weight: 540;
+  font-variation-settings: "wdth" 106;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  text-wrap: balance;
+  margin-left: -0.045em; /* the face's side bearing: line big letters up with the copy */
+}
+
+/* Below the scene, the copy brings its own shade: it spans the screen, reaches the bottom of its section, and its soft
+   edges move with it, so the city is clear wherever there's nothing to read. Lines stay under 36rem. */
+@media (width < 40rem), (aspect-ratio < 6/5) {
+  .sheet {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    margin: 0 calc(-1 * var(--gutter)) -5rem;
+    padding: 6rem max(var(--gutter), calc(100% + var(--gutter) - 36rem)) 5rem var(--gutter);
+    background: linear-gradient(transparent, color-mix(in srgb, var(--paper) 72%, transparent) 3.5rem, var(--paper) 7rem);
+  }
+  .sheet::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 7rem;
+    background: linear-gradient(var(--paper), transparent);
+    pointer-events: none;
+  }
+}
+.panel { position: relative; background: color-mix(in srgb, var(--paper) 95%, transparent); }
+@media (width >= 40rem) and (aspect-ratio >= 6/5) {
+  .panel { background: linear-gradient(to right, color-mix(in srgb, var(--paper) 95%, transparent) calc(100% - 6rem), transparent); }
+}
+
+/* Buttons and links. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 2px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.btn-solid {
+  background: var(--ink);
+  color: var(--paper);
+}
+.btn-solid:hover {
+  background: #fff;
+}
+.btn-hue {
+  background: var(--hue);
+  color: #191a1c;
+}
+.btn-hue:hover {
+  background: color-mix(in srgb, var(--hue) 82%, white);
+}
+.btn-line {
+  border: 1px solid rgb(246 239 226 / 0.35);
+}
+.btn-line:hover {
+  border-color: var(--ink);
+  background: rgb(246 239 226 / 0.06);
+}
+.link {
+  text-decoration: underline;
+  text-decoration-color: rgb(246 239 226 / 0.35);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 0.15s;
+}
+.link:hover {
+  text-decoration-color: var(--ink);
+}
+
+/* Copy scrolling up dissolves before it reaches the navigation. On the home page's wide layout it stays where it is, so
+   there the strip ends right under the links and never touches a heading. */
+.top-veil {
+  height: 7rem;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--paper) 72%, transparent), transparent);
+  backdrop-filter: blur(14px);
+  mask-image: linear-gradient(to bottom, #000 38%, rgb(0 0 0 / 0.55) 66%, transparent);
+  &[data-home] {
+    @variant wide {
+      height: 4.25rem;
+      mask-image: linear-gradient(to bottom, #000 55%, transparent);
+    }
+  }
+}
+
+/* Pinned copy (components/Reel.tsx). Without scripts it falls back to a plain list of sections. */
+.reel-panel { will-change: clip-path, transform; }
+.reel-panel[data-off] * { pointer-events: none; }
+@media (scripting: none) {
+  .reel-frame { position: static; height: auto; }
+  .reel-panel { position: static; opacity: 1 !important; padding: 5rem 0; }
+  .reel-rail, .reel-line, .reel-stops { display: none; }
+}
+
+/* The name is a little wider than the headings under it. */
+.hero-name { font-variation-settings: "wdth" 108; }
+.scroll-cue span::after {
   content: "";
   position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--pulse), transparent);
-  box-shadow: 0 0 12px var(--pulse);
-  pointer-events: none;
-  animation: scan-sweep 5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  inset: 0;
+  background: var(--ink);
+  animation: cue 2.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
-@keyframes scan-sweep {
-  0% { top: 0; opacity: 0; }
-  8%, 92% { opacity: 0.8; }
-  100% { top: 100%; opacity: 0; }
+@keyframes cue {
+  from { transform: translateY(-100%); }
+  60%, to { transform: translateY(100%); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scan-bay::after { display: none; }
+  .scroll-cue span::after { animation: none; }
+}
+
+/* Small panels that stand on the picture itself: smoked glass, so they belong to whatever is behind them. */
+.glass, .city-map {
+  background: color-mix(in srgb, var(--paper) 62%, transparent);
+  backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow: inset 0 0 0 1px rgb(246 239 226 / 0.09), 0 12px 32px rgb(8 8 9 / 0.32);
+}
+
+/* The map in the corner, and the tag on the building under the pointer. */
+.city-map { opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0.4s; }
+.city-map[data-show="true"] { opacity: 1; visibility: visible; }
+.city-map svg a { fill: rgb(246 239 226 / 0.3); transition: fill 0.25s; }
+.city-map svg a:is(:hover, :focus-visible, [data-on="true"]) { fill: var(--hue); }
+.city-map svg a:focus-visible { outline: none; }
+.building-tag { opacity: 0; transition: opacity 0.12s; }
+.building-tag[data-on="true"] { opacity: 1; }
+
+/* With the list of projects below the city there's no room for names over it, and the list says the same. */
+@media (width < 40rem), (aspect-ratio < 6/5) {
+  :root:not([data-explore]) .city-names { display: none; }
+}
+
+/* While the city is being explored, everything else steps aside. */
+main, header, .top-veil, .city-map { transition: opacity 0.4s, visibility 0.4s; }
+[data-explore] { overflow: hidden; touch-action: none; }
+[data-explore] :is(main, header, .top-veil, .city-map) { opacity: 0; visibility: hidden; }
+[data-explore] .explore-bar { background: linear-gradient(to top, var(--paper) 30%, transparent); padding-top: 5rem; pointer-events: none; }
+
+/* Case-study signal path (components/SystemTrace.tsx). */
+.trace-packet { animation: trace-run 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+@keyframes trace-run {
+  0% { top: 0; opacity: 0; }
+  15%, 85% { opacity: 1; }
+  100% { top: calc(100% - 1rem); opacity: 0; }
+}
+.lane-fire { animation: lane-fire 1.4s ease-out both; }
+@keyframes lane-fire {
+  30% { background-color: rgb(246 239 226 / 0.12); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trace-packet, .lane-fire { animation: none; }
+}
+
+/* Range inputs in the experiments. */
+input[type="range"] {
+  appearance: none;
+  width: 100%;
+  height: 2rem;
+  background: linear-gradient(rgb(246 239 226 / 0.3), rgb(246 239 226 / 0.3)) center / 100% 2px no-repeat;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 0.75rem;
+  height: 1.5rem;
+  background: var(--ink);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 0.75rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: 0;
+  background: var(--accent);
+}
+
+.upload-dot { animation: upload-run 2.6s linear infinite; }
+@keyframes upload-run { to { offset-distance: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .upload-dot { animation-play-state: paused; }
 }

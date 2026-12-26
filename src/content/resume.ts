@@ -1,9 +1,8 @@
 // Résumé content, transcribed from public/Ryan_Gupta_Resume.pdf (keep the two in sync when the PDF changes).
-// `**text**` marks the phrases bolded in the PDF; the datasheet renders them highlighted.
+// `**text**` marks the phrases bolded in the PDF; the page highlights them.
 // `district` links an entry to its case study on the die.
 
 export const RESUME_PDF = "/Ryan_Gupta_Resume.pdf";
-export const RESUME_REV = "REV 2026.11";
 
 export type ResumeEntry = {
   title: string;
@@ -62,8 +61,8 @@ export const resume = {
       dates: "Jun 2026 – Present",
       district: "vigileai",
       bullets: [
-        "Three-stage Claude pipeline from adverse-event PDFs to regulator-ready drafts: **JSON-structured extraction of 20+ ICH E2B fields** with confidence scores, **RAG MedDRA coding** via pgvector **semantic search over 88,345 terms**, and ICSR narratives behind human approval.",
-        "Designed a **multi-tenant PostgreSQL schema** (15+ tables, 16 migrations) with five-role RBAC enforced in API middleware and Row Level Security, plus an append-only audit log written by database triggers for **FDA 21 CFR Part 11**.",
+        "Three-stage Claude pipeline from adverse-event PDFs to regulator-ready drafts: **JSON-structured extraction of 20+ ICH E2B fields** with confidence scores, **RAG MedDRA coding** via pgvector **semantic search** (tested on a 625-term stand-in dictionary: right term in the top 3 for 19 of 20 synthetic events), and ICSR narratives behind human approval.",
+        "Designed a **multi-tenant PostgreSQL schema** (17 tables, 20 migrations) with five-role RBAC enforced in API middleware and Row Level Security, plus an append-only audit log written by database triggers for **FDA 21 CFR Part 11**.",
       ],
     },
   ] satisfies ResumeEntry[],
@@ -103,8 +102,8 @@ export const resume = {
       dates: "Sep 2026",
       district: "recoverops",
       bullets: [
-        "**Ranks** failed payments by expected net value (uplift × amount, minus churn and contact cost), not recovery probability; **benchmarked 5 CATE estimators** on a 100k-row randomised experiment and shipped the winner (Qini 0.196).",
-        "FastAPI engine with a 12-rule compliance gate, a hash-chained audit log and a **BM25-grounded** Claude Haiku diagnosis fallback.",
+        "**Ranks** failed payments by expected net value (uplift × amount, minus churn and contact cost), not recovery probability; **benchmarked 5 CATE estimators** on a 100k-row randomised experiment; the X-learner scored best (Qini 0.187).",
+        "FastAPI engine with a 29-rule compliance gate, a hash-chained audit log and a **BM25-grounded** Claude Haiku diagnosis fallback.",
       ],
     },
     {
@@ -115,30 +114,29 @@ export const resume = {
       dates: "Jan 2026 – Present",
       district: "nexus",
       bullets: [
-        "Solo-built **live** platform (32 routes) for clips, streams, squads and DMs: R2 multipart uploads, HLS playback, **18-table RLS schema**.",
+        "Solo-built **live** platform (34 pages) for clips, streams, squads and DMs: R2 multipart uploads, HLS playback, **24-table RLS schema**.",
       ],
     },
   ] satisfies ResumeEntry[],
 
-  // Skills as a chip's pin assignment: bus name → signals.
   skills: [
     {
-      bus: "LLMs & Agents",
-      pins: ["Claude API", "headless Claude Code", "Gemini Live API", "tool calling", "JSON-schema structured outputs", "RAG", "LLM-judge evals"],
+      group: "LLMs & Agents",
+      items: ["Claude API", "headless Claude Code", "Gemini Live API", "tool calling", "JSON-schema structured outputs", "RAG", "LLM-judge evals"],
     },
     {
-      bus: "Search & Data",
-      pins: ["Embeddings", "semantic search (pgvector, HNSW)", "BM25", "ranking", "SQL", "PostgreSQL", "SQLite", "Supabase (RLS)", "Redis"],
+      group: "Search & Data",
+      items: ["Embeddings", "semantic search (pgvector, HNSW)", "BM25", "ranking", "SQL", "PostgreSQL", "SQLite", "Supabase (RLS)", "Redis"],
     },
     {
-      bus: "Backend & Infra",
-      pins: ["Python (FastAPI)", "TypeScript", "Node.js", "REST", "WebSockets", "SSE", "Docker", "Nginx", "Vercel", "Cloudflare R2", "AWS S3", "Git"],
+      group: "Backend & Infra",
+      items: ["Python (FastAPI)", "TypeScript", "Node.js", "REST", "WebSockets", "SSE", "Docker", "Nginx", "Vercel", "Cloudflare R2", "AWS S3", "Git"],
     },
     {
-      bus: "ML & Frontend",
-      pins: ["PyTorch", "scikit-learn", "causal uplift", "ONNX Runtime", "React", "Next.js", "Redux Toolkit", "Tailwind CSS"],
+      group: "ML & Frontend",
+      items: ["PyTorch", "scikit-learn", "causal uplift", "ONNX Runtime", "React", "Next.js", "Redux Toolkit", "Tailwind CSS"],
     },
-    { bus: "Also", pins: ["JavaScript", "Java", "C++"] },
+    { group: "Also", items: ["JavaScript", "Java", "C++"] },
   ],
 
   leadership: [

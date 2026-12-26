@@ -1,113 +1,133 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { Palette } from "./palettes";
+import { engraving, lidGeometry, LID, LID_GLSL, passives, ringGeometry, SEAT, socketGeometry, screwGeometry, substrateGeometry } from "./chip";
+import { uCity } from "./cityMaterial";
+import { shell } from "./forms";
+import { lit, made, spill, uSpill } from "./materials";
 import { rigState } from "./stations";
 
-const LID = 25.6;
-const PINS_PER_SIDE = 22;
+// The processor the city is inside. Its lid lifts as you scroll: first a hair's breadth, with the light escaping, then
+// clear of the skyline. At the end of the page it comes down again.
 
-// Laser-etched lid artwork, drawn once to a canvas.
-function lidTexture(palette: Palette) {
-  const c = document.createElement("canvas");
-  c.width = c.height = 1024;
-  const g = c.getContext("2d")!;
-  g.fillStyle = "#0e0c12";
-  g.fillRect(0, 0, 1024, 1024);
-  // fine speckle so the epoxy doesn't read as flat plastic
-  for (let i = 0; i < 9000; i++) {
-    g.fillStyle = `rgba(255,255,255,${Math.random() * 0.035})`;
-    g.fillRect(Math.random() * 1024, Math.random() * 1024, 2, 2);
+export const DROP = 3.4; // how far the package sinks below the die when it's pulled apart
+const uUnder = { value: 0 };
+const CURTAIN = /* glsl */ `
+  uniform float uAmount; varying vec2 vAt; varying float vEnd;
+  void main() {
+    // brightest under the lid, uneven along it, as light from a city would be, and gone before the corners
+    float street = 0.85 + 0.2 * sin(vAt.x * 1.7) * sin(vAt.x * 0.61 + 1.0) + 0.06 * sin(vAt.x * 5.3);
+    float ends = smoothstep(12.4, 8.0, vEnd);
+    gl_FragColor = vec4(vec3(1.0, 0.68, 0.38) * uAmount * mix(0.18, 1.0, pow(vAt.y, 1.6)) * street * ends, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
-  g.strokeStyle = "rgba(255,255,255,0.08)";
-  g.lineWidth = 3;
-  g.strokeRect(36, 36, 952, 952);
+`;
 
-  g.fillStyle = palette.copper; // pin-1 marker
-  g.beginPath();
-  g.arc(96, 96, 22, 0, Math.PI * 2);
-  g.fill();
-
-  const etch = "rgba(196,188,206,0.55)";
-  g.fillStyle = etch;
-  g.textAlign = "center";
-  g.font = "600 168px ui-monospace, SFMono-Regular, Menlo, monospace";
-  g.fillText("RG-2026", 512, 520);
-  g.font = "500 44px ui-monospace, SFMono-Regular, Menlo, monospace";
-  g.fillText("SILICON CITY · 7-CORE", 512, 610);
-  g.fillStyle = "rgba(196,188,206,0.32)";
-  g.font = "400 34px ui-monospace, SFMono-Regular, Menlo, monospace";
-  g.fillText("RYAN GUPTA   24×24 mm   REV A", 512, 900);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
+// The lid's metal, shared with the miniature of this processor on the website's own square.
+let etched: THREE.Texture | undefined;
+export function lidMaterial(gl: THREE.WebGLRenderer, strength = 1) {
+  const uEtch = { value: (etched ??= engraving()) };
+  return spill(lit(gl, made("nickel"), strength), (shader) => {
+    Object.assign(shader.uniforms, { uEtch, uCity, uUnder });
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\n${LID_GLSL.vertex}`).replace("#include <begin_vertex>", `#include <begin_vertex>\n${LID_GLSL.place}`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\n${LID_GLSL.fragment}`)
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\n${LID_GLSL.surface}`)
+      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n${LID_GLSL.glow}`);
+  });
 }
 
-const ease = (t: number) => t * t * (3 - 2 * t);
+function buildKit(gl: THREE.WebGLRenderer) {
+  const board = spill(lit(gl, made("black", { color: "#1d2422", roughness: 0.46, clearcoat: 0.5, clearcoatRoughness: 0.32 }), 0.7), (shader) => {
+    // copper just under the lacquer: a fine escape pattern from the die out to the edge
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <color_fragment>",
+      /* glsl */ `#include <color_fragment>
+      {
+        vec2 p = abs(vAt.x) > abs(vAt.z) ? vec2(vAt.z, abs(vAt.x)) : vec2(vAt.x, abs(vAt.z));
+        float u = (p.x + clamp(p.y - 14.9, 0.0, 0.5) * sign(p.x)) * 7.0;
+        float w = fwidth(u);
+        float d = abs(fract(u) - 0.5) * 2.0;
+        float run = mix(smoothstep(0.55 - w, 0.55 + w, d), 0.45, smoothstep(0.3, 0.9, w)) * step(abs(p.x), p.y - 1.6) * step(p.y, 15.7);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.062, 0.054), run * step(0.5, vOut.y));
+      }`,
+    );
+  });
+  const ring = spill(lit(gl, made("nickel", { color: "#6d6a66", roughness: 0.48 }), 0.6));
+  const socket = spill(lit(gl, made("gunmetal"), 0.9));
+  const steel = lit(gl, made("steel", { roughness: 0.28 }));
+  const ceramic = spill(lit(gl, made("ceramic", { color: "#8d7458", roughness: 0.7, clearcoat: 0 }), 0.45));
+  const tin = spill(lit(gl, made("steel", { color: "#b9b8b6", roughness: 0.55 }), 0.7));
 
-// A tall block that hides the whole city until it lifts; lift progress comes from CameraRig via rigState.
-export default function Package({ palette }: { palette: Palette }) {
-  const pinsRef = useRef<THREE.InstancedMesh>(null);
-  const lidRef = useRef<THREE.Group>(null);
-  const mats = useMemo(() => {
-    const top = new THREE.MeshBasicMaterial({ map: lidTexture(palette), transparent: true });
-    const side = new THREE.MeshBasicMaterial({ color: "#09070c", transparent: true });
-    const pins = new THREE.MeshBasicMaterial({ color: palette.copper });
-    return { top, side, pins, faces: [side, side, top, side, side, side] };
-  }, [palette]);
+  const uAmount = { value: 0 };
+  const curtain = new THREE.ShaderMaterial({
+    uniforms: { uAmount, uGrade: { value: new Float32Array(4) } },
+    vertexShader: "varying vec2 vAt; varying float vEnd; void main() { vAt = vec2(position.x + position.z, position.y); vEnd = min(abs(position.x), abs(position.z)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: CURTAIN,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+  });
+  curtain.uniforms.uGrade = THREE.ShaderLib.basic.uniforms.uGrade;
+  const small = passives();
+  const still: [THREE.BufferGeometry, THREE.Material][] = [
+    [substrateGeometry(), board],
+    [ringGeometry(), ring],
+    [socketGeometry(), socket],
+    [screwGeometry(), steel],
+    [small.body, ceramic],
+    [small.ends, tin],
+  ];
+  return { still, uAmount, lid: { geometry: lidGeometry(), material: lidMaterial(gl) }, glow: { geometry: shell(LID - 2.6, LID - 2.6, 0.8, [[0, 0], [0, 1]], { seg: 6 }), material: curtain } };
+}
 
-  useLayoutEffect(() => {
-    const m = new THREE.Matrix4();
-    const half = LID / 2 + 0.7;
-    let i = 0;
-    for (let k = 0; k < PINS_PER_SIDE; k++) {
-      const t = -LID / 2 + 1.2 + (k / (PINS_PER_SIDE - 1)) * (LID - 2.4);
-      for (const [x, z, sx, sz] of [
-        [t, -half, 0.32, 1.4],
-        [t, half, 0.32, 1.4],
-        [-half, t, 1.4, 0.32],
-        [half, t, 1.4, 0.32],
-      ]) {
-        m.compose(new THREE.Vector3(x, 0.02, z), new THREE.Quaternion(), new THREE.Vector3(sx, 0.05, sz));
-        pinsRef.current!.setMatrixAt(i++, m);
-      }
-    }
-    pinsRef.current!.instanceMatrix.needsUpdate = true;
-  }, []);
-
+export default function Package() {
+  const gl = useThree((s) => s.gl);
+  const kit = useMemo(() => buildKit(gl), [gl]);
+  const lid = useRef<THREE.Mesh>(null);
+  const glow = useRef<THREE.Mesh>(null);
+  const body = useRef<THREE.Group>(null);
   useLayoutEffect(
     () => () => {
-      mats.top.map?.dispose();
-      [mats.top, mats.side, mats.pins].forEach((x) => x.dispose());
+      kit.still.flat().forEach((x) => x.dispose());
+      [kit.lid.geometry, kit.lid.material, kit.glow.geometry, kit.glow.material].forEach((x) => x.dispose());
     },
-    [mats],
+    [kit],
   );
-
-  useFrame(() => {
-    const lid = lidRef.current;
-    if (!lid) return;
-    const lift = rigState.lift;
-    lid.position.y = 2.55 + lift * lift * 18;
-    lid.rotation.x = -lift * 0.35;
-    lid.visible = lift < 0.999;
-    const o = 1 - ease(Math.max(0, lift - 0.5) / 0.5);
-    lid.children.forEach((c) => ((c as THREE.Mesh).material as THREE.Material[]).forEach((m) => (m.opacity = o)));
-  });
+  useFrame(() => lift(lid.current!, glow.current!, body.current!, kit.uAmount));
 
   return (
     <>
-      <instancedMesh ref={pinsRef} args={[undefined, mats.pins, PINS_PER_SIDE * 4]}>
-        <boxGeometry />
-      </instancedMesh>
-      <group ref={lidRef} position-y={2.55}>
-        <mesh material={mats.faces}>
-          <boxGeometry args={[LID, 5, LID]} />
-        </mesh>
+      <group ref={body}>
+        {kit.still.map(([geometry, material], i) => (
+          <mesh key={i} geometry={geometry} material={material} castShadow receiveShadow raycast={() => {}} />
+        ))}
       </group>
+      <mesh ref={glow} geometry={kit.glow.geometry} material={kit.glow.material} renderOrder={3} raycast={() => {}} />
+      <mesh ref={lid} geometry={kit.lid.geometry} material={kit.lid.material} castShadow receiveShadow frustumCulled={false} raycast={() => {}} />
     </>
   );
+}
+
+const GONE = 40;
+function lift(lid: THREE.Mesh, glow: THREE.Mesh, body: THREE.Group, amount: { value: number }) {
+  const { lid: h, apart } = rigState;
+  const smooth = THREE.MathUtils.smoothstep;
+  lid.visible = h < GONE;
+  lid.position.y = h;
+  // it leaves its seat front edge first, and is level again by the time it's clear
+  lid.rotation.x = -0.045 * smooth(h, 0, 0.7) * (1 - smooth(h, 1.5, 7));
+  lid.castShadow = h < 26;
+  // the light inside: a bright line at first, then only what the city gives
+  amount.value = 1.5 * smooth(h, 0.02, 0.4) * (1 - smooth(h, 0.62, 2.1));
+  glow.visible = amount.value > 0.001;
+  glow.position.y = SEAT - 0.14;
+  glow.scale.y = h + 0.5;
+  uSpill.value = smooth(h, 0.02, 0.6) * (1 - 0.8 * smooth(h, 1.4, 8)) * (1 - smooth(h, 12, 26));
+  uUnder.value = 1.1 * smooth(h, 0.02, 0.5) * (1 - 0.55 * smooth(h, 1, 6)) * (1 - smooth(h, 10, 26));
+  body.position.y = -apart * DROP;
 }

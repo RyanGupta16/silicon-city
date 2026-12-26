@@ -1,5 +1,63 @@
 # Silicon City — progress
 
+M13 is the current state. Everything after it is history, and files it names may be gone.
+
+## M13 — the closed chip, and landmarks worth stopping for (2026-12-26, local only, not pushed)
+Ryan on M12: empty behind the chip, the city should stay hidden until you scroll, a more cinematic start, the aerial view
+rendered badly, better landmarks (a realistic arc reactor), random content on the Hughes display, a more fashionable city,
+a random "count the code" page, and a big company's level of finish in the details and the copy.
+- Opening: the page starts on a closed processor. Its lid lifts a hair, the camera goes in under it, walks the avenue and
+  climbs out over the roofs (stops `hero`, `seam`, `mouth`, `avenue`, `rise`, `index`; `Package.tsx`, `CameraRig.tsx`).
+- Board: `circuit.ts` lays out a real one round the processor (regulators, coils, memory, connectors), so no view is empty.
+- Landmarks: eight objects in `scripts/models/objects.mjs`, 195 parts, 404,000 triangles near and 88,000 from afar, with
+  soft shading traced at build time (`tracer.mjs`). `npm run models` takes 12 s, and only redoes what changed.
+- City: eight low building forms and five tall ones, with gardens, decks, pools and folded metal on the roofs (`architecture.ts`).
+- Displays: laid out like slides, a sentence that says what is shown and one figure (`screens.ts`, data in `results.ts`).
+- Page: "How this site is made" (`Anatomy.tsx`) and "What I work with" (`Languages.tsx`) replace the four city-making stops.
+  Case studies got "Show the numbers" (`Figures.tsx`) and a map with previous and next (`CityMap.tsx`).
+- The lens (`Finish.tsx`): the scene goes into a 4x antialiased picture, then contact shadows, focus, glow and grade.
+  `pace.ts` gives up sharpness before frames, and only ever steps down.
+- Start-up: the pieces join one a frame (`InTurn` in `Scene.tsx`), shaders compile in the background, and the first picture
+  fades up out of the page's charcoal once they're ready, or after 8 s. `<Finish>` has to be mounted from the start: without
+  it React Three Fiber draws the raw scene itself and the page flashes.
+- Header: on the home page's wide layout the strip ends under the links and must not touch a heading. Pages that scroll
+  under the menu keep the tall strip.
+- Preview pictures: `public/og.jpg`, `public/poster.jpg` and one per project in `public/og/`, all shots of the real scene.
+- Checked on the production build: 57 of 57 interaction tests in Chrome, 56 of 56 in Firefox, 54 of 56 in WebKit (the two are
+  Safari not tabbing to links by default); 60 fps down the whole page at 2160x1350 in Chrome and Firefox, 64 on average in WebKit with
+  one frame in eleven over 20 ms;
+  no near-blank position out of 71 on the home page (desktop and phone), a case study and the résumé;
+  no WCAG 2.2 AA violation found by axe at 9 stops and 9 other pages, desktop and phone; every line of the home page at 4.5:1
+  or better against the picture behind it (3:1 for large type); copy fits at 8 window sizes, 360x740 to 1920x950; the page without WebGL.
+  First text 0.26 s and blocking time 38 ms on a desktop, 0.67 s and 427 ms on a simulated slow phone.
+- Not checked: a real phone, Safari itself (its engine was), Windows, Lighthouse.
+
+## M12 — the city is the code (2026-12-25, local only, not pushed)
+Ryan rated M11 6/10: the city looked random and unrealistic, the scroll wasn't fluent, copy must be real data only, and
+the site should show website-building skill without saying so.
+- City: one building per source file, a floor per ten lines. `npm run city` measures the repositories into
+  `content/city.json`; `plan.ts` lays it out, `architecture.ts` builds it (one mesh), `cityMaterial.ts` draws it.
+  Repository paths live in `city-sources.json` (git-ignored). Private projects are sizes and languages only.
+- Life: traffic, people, trees and lamps (`StreetLife.tsx`), a clock tower on Gurugram time, this site as eighth district.
+- Camera: one Hermite curve through every stop, a critically damped spring on the scroll (`CameraRig.tsx`).
+- Page: `Reel.tsx` (pinned copy, handed over along a line) replaces `ProjectStage.tsx`. Order: hero, avenue, street,
+  index, d0-d7, data, massing, facades, light, about, contact.
+- Two arrangements, one rule: `wide` in `globals.css` and `isWide` in `stations.ts`. Copy beside the scene, or below it on
+  phones, upright tablets and half-screen windows. Side margins come from `--gutter`.
+- New: explore mode (`explore.ts`), street map (`CityMap.tsx`), names and tags (`CityLabels.tsx`), map key (`Legend.tsx`).
+- Drawing: post-processing library removed. The grade runs in three's tone-mapping chunk, the glow comes from the frame
+  before (`Finish.tsx`), and shadows are redrawn only when they'd look different (`Scene.tsx`).
+- JobPilot copy is in the past tense: its database (read on 25 December 2026) shows no runs after 22 December.
+- Checked on the production build: 45 interaction tests in Chrome and Firefox (WebKit too, with Option+Tab for links, as
+  Safari does); copy on screen at all 2,225 scroll positions tried, at four window sizes; 60 fps at 2880x1800 in all
+  three; 60 fps on an emulated phone with a 4x slower processor; first text at 0.16 s; at most 133 draw calls; the page
+  without WebGL; eleven window shapes from 390x844 to 2560x1080.
+- Not checked: a real phone, Safari itself (its engine was), Lighthouse.
+- Gotchas: `next dev` can keep serving old CSS; save globals.css again and look for a string only the new rule has. Clamp
+  anything inside `exp()`, or antialiased edges overflow. A new canvas must draw its shadows on the first frame. The canvas
+  has no alpha, so copies of it are RGB. Section links leave a hash in the address; `SmoothScroll.tsx` drops it once you
+  move on, or Back loses your place.
+
 ## M0 Scaffold — done (2026-10-17)
 - Next.js 16.4 (App Router, Turbopack, Tailwind 4), R3F 9 + drei 10 + three 0.186, Lenis 1.3.
 - Static export: `output: "export"`, `trailingSlash`, unoptimized images → `npm run build` emits `out/`.
@@ -165,3 +223,72 @@ Brief: the visited project must outshine, look like its project, explain itself,
 - JobPilot numbers are a snapshot (2026-12-01); refresh from jobs.db now and then. Add interview/offer outcomes when they exist.
 - Custom domain: update NEXT_PUBLIC_SITE_URL in Vercel if the address changes again.
 - Lighthouse pass on the live URL not yet run.
+
+## M7 — decap, system diagrams, polish (2026-12-25, local only, not pushed)
+- `Package.tsx`: translucent lid with an X-ray inspection beam (city visible inside), 88 gold bond wires with signal
+  pulses (one merged mesh), pin power-on sequence. Hero pose moved to a three-quarter view on landscape.
+- Case studies: `SystemTrace` signal-path diagram per project (`content/pipelines.ts`; restate projects.ts only).
+- `Console`: ⌘K jump by project or technology.
+- Added: `icon.svg` + `apple-icon.png` (live site still served the Next.js favicon), manifest, Person JSON-LD, skip
+  link, focus rings, README, `vercel.json` security headers (take effect on next deploy).
+- Removed: unused palettes and `?seed` / `?palette` / `?post` debug params, unused `uBody`.
+- Fixed: RecoverOps sweep washing parks out to white; district callout overlapping case-study copy and phone HUD.
+
+## M11 — charcoal, and displays that explain (2026-12-25, local only, not pushed)
+Ryan chose: less blue, richer displays, motion unchanged.
+- Backdrop, board, streets and screens went from navy to charcoal (`#222326`); project colours and gold are unchanged.
+- Each display holds its result for 5 s after you arrive, then shows how the project works for 10 s, and repeats
+  (`viewAt` in `screens.ts`). Under reduced motion it stays on the result.
+- Performance on this Mac at 2880x1800: median 16.7 ms, p99 16.8.
+
+## M10 — dusk edition (2026-12-25, local only, not pushed)
+Supersedes M9's colours: Ryan found black and white dull, the scroll blank between projects, and wanted displays back.
+- Colour: `hues.ts`; dusk light in `Studio.tsx`; tinted stone and lit windows in `City.tsx`; enamel in `Exhibits.tsx`.
+- Displays: `screens.ts` (drawing) and `Displays.tsx` (unroll, turn to the camera, at most one upload per frame).
+- Lid: a live floorplan of the seven projects; clicking a quarter opens its case study.
+- Copy: `ProjectStage.tsx` pins it and swaps it halfway between two stops, with a coloured progress bar per project.
+  Scroll scan: 25 of 91 positions were near-blank before, 0 of 71 after, on desktop and phone.
+- Performance on this Mac at 2880x1800: median 16.7 ms, p95 16.8, about 1% of frames late.
+- Gotcha: `next dev` sometimes keeps serving old CSS after an edit from outside an editor; save globals.css again.
+- Not checked: a real phone (up to 137 draw calls in wide views, over the 60 budget), Safari, Firefox, Lighthouse.
+
+## M9 — formal edition (2026-12-25, local only, not pushed)
+Supersedes M8's look: Ryan judged it "AI slop" and "kiddish". The chip, city and camera path stay.
+- Look: bright studio, paper/ink/gold. `Studio.tsx` (soft boxes, key light, haze), `materials.ts` (six physical
+  materials), `City.tsx` (maquette city on thin-film silicon), `Package.tsx`, `Board.tsx`.
+- Models: `scripts/models.mjs` -> `public/models/exhibits.bin` (gzipped .glb, 1.87 MB; `npm run models`). 283 parts;
+  a per-part table (travel, order, motion, pivot) sits in the file's extras and is applied on the GPU in `Exhibits.tsx`.
+- Motion: `rigState.approach[i]` scrubs each object apart and together with the scroll; `rigState.veil` clears the
+  paper behind the copy between two objects; `rigState.hover` leans the camera toward a project in the index.
+- Removed: City/Layout/Thermal views, scale bar, trains, drones, signs, beams, per-project colours, Martian Mono,
+  `shaders.ts`, `uniforms.ts`, `inspect.ts`, `palettes.ts`, `exhibitKit.ts`, `Die.tsx`, `DistrictNames.tsx`.
+- Performance: 60 fps at 2880x1800 on an M4 (median 16.7 ms). Ambient occlusion halved that for almost no visible
+  gain, so it's out. Shadows redraw every 2nd frame (3rd on phones); count frames yourself, not `gl.info.render.frame`.
+- Not checked: a real phone, Safari and Firefox, Lighthouse.
+
+## M8 — board, street flight, inspection views, experiments (2026-12-25, local only, not pushed)
+Supersedes the M7 look and the "datasheet" résumé page. The earlier edition is kept at local ref `refs/editions/sonnet-5.6`.
+- World: the chip now sits on a circuit board (`Board.tsx` parts + traces in the ground shader). All GLSL lives in
+  `shaders.ts`; shared uniforms in `uniforms.ts`.
+- Exhibits (replaces the M4f landmark towers, their ornaments and M5's Latent Space cloud): each district has a round
+  plaza with one structure that shows what its project does. RecoverOps: cards on bars ranked by uplift, payments
+  passing a 29-rule gate. VigileAI: case reports read into a capsule, a signed report, a stacked audit log. ECHO:
+  four unrolled networks writing "once upon a time". MARK: arc reactor with a voice ring over the 11 agents.
+  NEXUS: video player, gamepad, clips flying into R2. Hughes: polar orbits, dishes, one terminal down.
+  PlacementIQ: campus, cap, résumé matched to a job. Geometry in `exhibitKit.ts` (merged: 2 draw calls), motion and
+  looks in `exhibitVert`/`exhibitFrag`, mounted by `Exhibits.tsx`. Labels come from one canvas texture.
+- Camera (`CameraRig.tsx`): stations package, street-in, street-out, index, d0–d6, about, craft, contact. Plaza
+  positions and camera sides are the `PLAZAS` table in `floorplan.ts`, chosen so no exhibit blocks another. Every
+  camera looks roughly north; `crane()` swings at most 18° between districts, easing back and up in the middle, and
+  the view holds still at each stop. `heightCap` keeps buildings low in front of each exhibit.
+- Views: City / Layout / Thermal (`inspect.ts`). A pick lasts until the page itself asks for another view ("craft").
+- Type: Archivo (width axis for headlines) + Martian Mono for measurements only. Sentence case, no boxed panels;
+  `--neon` carries the project colour.
+- Case studies: one hands-on experiment each (`components/labs`), above the system diagram.
+- Removed: DieMap, DistrictLabels, LabelProjector, the PDF scanner bay, fake HUD readouts (coordinates, clock).
+- Fixed: the drei PerformanceMonitor fallback dropped fast machines to 1x resolution after ~10 s; now it only steps
+  down when frames are slow. Reduced motion cuts to the nearest stop instead of lagging one behind.
+- Not checked: a real phone's frame rate, Safari and Firefox, Lighthouse.
+- Facts: the corrections in origin/main (46b57a8, 37d5794) are applied to the working tree and to `pipelines.ts` and
+  `profile.ts`. The local branch is still two commits behind origin/main: bring those in before committing.
+- `public/Ryan_Gupta_Resume.pdf` still has the old figures (see Open issues); the page and the PDF now differ.

@@ -3,70 +3,60 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { projects } from "@/content/projects";
+import Console from "@/components/Console";
 import { rigState } from "@/scene/stations";
 
-const LABELS: Record<string, string> = {
-  package: "PKG · QFP-88 · SEALED",
-  floorplan: "DIE · 7 BLOCKS · 24×24 mm",
-  about: "DIE · OPERATOR",
-  contact: "I/O · PAD RING",
-  "r-hero": "DOC · DATASHEET · RÉSUMÉ",
-  "r-body": "DOC · DATASHEET · RÉSUMÉ",
-};
-projects.forEach((p, i) => (LABELS[`d${i}`] = `${p.district.part} · ${p.district.name.toUpperCase()}`));
+const link = "pointer-events-auto underline-offset-[0.35em] hover:underline data-on:underline";
+const HERE: Record<string, RegExp> = { projects: /^(index|d\d)$/, about: /^about$/, contact: /^contact$/ };
 
-const um = (v: number) => Math.round((v + 12) * 1000).toLocaleString("en-US");
-
-// Chip-vernacular readout: current block, die coordinates of the camera target in µm, scroll as a scan chain.
+// The navigation. (The shade behind the copy is the lens's: src/scene/Finish.tsx. Below the scene the copy brings its own: `.sheet`.)
 export default function Hud() {
-  const label = useRef<HTMLSpanElement>(null);
-  const coords = useRef<HTMLSpanElement>(null);
-  const bar = useRef<HTMLDivElement>(null);
-  const onResume = usePathname().startsWith("/resume");
+  const name = useRef<HTMLAnchorElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  const path = usePathname();
 
   useEffect(() => {
     let raf = 0;
+    let last = "";
+    const links = Array.from(nav.current!.querySelectorAll<HTMLElement>("[data-part-of]"));
     const tick = () => {
-      if (label.current) label.current.textContent = LABELS[rigState.key] ?? "";
-      if (coords.current) coords.current.textContent = `X ${um(rigState.x)} µm  Y ${um(rigState.z)} µm`;
-      if (bar.current) bar.current.style.transform = `scaleY(${rigState.progress})`;
       raf = requestAnimationFrame(tick);
+      const key = path === "/" ? rigState.key : path.startsWith("/work") ? "index" : "";
+      if (key === last) return;
+      last = key;
+      // the first screen already says the name
+      name.current?.classList.toggle("opacity-0", key === "hero");
+      links.forEach((x) => x.toggleAttribute("data-on", HERE[x.dataset.partOf!].test(key)));
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [path]);
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 font-mono text-[11px] tracking-widest text-muted [text-shadow:0_1px_3px_#000,0_0_8px_#000]">
-      {/* scrim: keeps the readouts legible over bright towers and over panels scrolling beneath */}
-      <div aria-hidden className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-wafer from-60% to-transparent sm:h-20 sm:from-40%" />
-      <div aria-hidden className="absolute left-4 top-4 z-10 flex flex-col gap-1 sm:left-6 sm:top-6">
-        <span className="text-copper">RG-2026</span>
-        <span ref={label} className="text-ink" />
-      </div>
-      <div className="absolute right-4 top-4 z-10 flex items-start gap-6 sm:right-6 sm:top-6">
-        <div aria-hidden className="hidden text-right sm:block">
-          <span ref={coords} />
-          <div>CLK 3.20 GHz · VDD 0.75 V</div>
-        </div>
-        {/* Always-on résumé pad: a recruiter is one click from the datasheet on every page. */}
-        {!onResume && (
-          <Link
-            href="/resume/"
-            className="pointer-events-auto flex items-center gap-2 border border-copper/60 bg-wafer/80 px-3 py-2 text-copper backdrop-blur-md transition-colors [text-shadow:none] hover:bg-copper/20 hover:text-ink"
-          >
-            <span aria-hidden className="relative flex size-1.5">
-              <span className="absolute inline-flex size-full animate-ping bg-pulse opacity-75 motion-reduce:animate-none" />
-              <span className="relative inline-flex size-1.5 bg-pulse" />
-            </span>
-            RÉSUMÉ
+    <>
+      <div className="pointer-events-none fixed inset-0 z-20 text-[0.95rem] font-medium">
+        <div aria-hidden data-home={path === "/" ? "" : undefined} className="top-veil absolute inset-x-0 top-0" />
+        <header className="absolute inset-x-0 top-0 flex items-baseline justify-between gap-6 px-(--gutter) py-4 sm:py-6">
+          <Link ref={name} href="/" className={`${link} ${path === "/" ? "opacity-0" : ""} transition-opacity duration-500 focus-visible:opacity-100!`}>
+            Ryan Gupta
           </Link>
-        )}
+          <nav ref={nav} aria-label="Main" className="flex items-baseline gap-5 sm:gap-8">
+            <Link href="/#projects" data-part-of="projects" className={`${link} hidden sm:inline`}>
+              Projects
+            </Link>
+            <Link href="/#about" data-part-of="about" className={`${link} hidden sm:inline`}>
+              About
+            </Link>
+            <Link href="/resume/" className={link} data-on={path.startsWith("/resume") ? "" : undefined} aria-current={path.startsWith("/resume") ? "page" : undefined}>
+              Résumé
+            </Link>
+            <Link href="/#contact" data-part-of="contact" className={link}>
+              Contact
+            </Link>
+            <Console />
+          </nav>
+        </header>
       </div>
-      <div aria-hidden className="absolute bottom-6 right-4 top-24 w-px bg-white/10 sm:right-6">
-        <div ref={bar} className="h-full w-px origin-top bg-pulse" />
-      </div>
-    </div>
+    </>
   );
 }

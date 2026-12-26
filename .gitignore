@@ -42,3 +42,6 @@ next-env.d.ts
 
 # playwright mcp artifacts
 /.playwright-mcp
+
+# folders on my computer (scripts/city-data.mjs)
+/city-sources.json
