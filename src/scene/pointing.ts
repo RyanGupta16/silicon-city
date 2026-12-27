@@ -10,7 +10,7 @@ import { uRise } from "./materials";
 import { isWide, rigState } from "./stations";
 
 export const SOLID = "package"; // the name of whatever hides the things behind it
-const DARK = 0.2; // how much of a wide window, from the left, lies in the shade beside the copy (Finish.tsx)
+const DARK = 0.28; // how much of a wide window, from the left, lies in the shade beside the copy (Finish.tsx)
 const drawn = (x: Object3D | null): boolean => !x || (x.visible && drawn(x.parent));
 
 // Everything under the pointer, nearest first, cut down to what can be seen.

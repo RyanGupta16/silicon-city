@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { engraving, lidGeometry, LID, LID_GLSL, passives, ringGeometry, SEAT, socketGeometry, screwGeometry, substrateGeometry } from "./chip";
 import { uCity } from "./cityMaterial";
 import { shell } from "./forms";
-import { lit, made, spill, uSpill } from "./materials";
+import { lit, made, spill, uHouse, uRise, uSpill } from "./materials";
 import { clicked, hovering, point, SOLID } from "./pointing";
 import { rigState } from "./stations";
 
@@ -38,7 +38,7 @@ export function lidMaterial(gl: THREE.WebGLRenderer, strength = 1) {
       .replace("#include <common>", `#include <common>\n${LID_GLSL.fragment}`)
       .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\n${LID_GLSL.surface}`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n${LID_GLSL.glow}`);
-  });
+  }, false);
 }
 
 function buildKit(gl: THREE.WebGLRenderer) {
@@ -59,7 +59,7 @@ function buildKit(gl: THREE.WebGLRenderer) {
   });
   const ring = spill(lit(gl, made("nickel", { color: "#6d6a66", roughness: 0.48 }), 0.6));
   const socket = spill(lit(gl, made("gunmetal"), 0.9));
-  const steel = lit(gl, made("steel", { roughness: 0.28 }));
+  const steel = spill(lit(gl, made("steel", { roughness: 0.28 })));
   const ceramic = spill(lit(gl, made("ceramic", { color: "#8d7458", roughness: 0.7, clearcoat: 0 }), 0.45));
   const tin = spill(lit(gl, made("steel", { color: "#b9b8b6", roughness: 0.55 }), 0.7));
 
@@ -138,6 +138,7 @@ export default function Package({ onOpen }: { onOpen: () => void }) {
 }
 
 const GONE = 40;
+const CITY_LIGHT = 0.6;
 function lift(lid: THREE.Mesh, glow: THREE.Mesh, body: THREE.Group, amount: { value: number }) {
   const { lid: h, apart } = rigState;
   const smooth = THREE.MathUtils.smoothstep;
@@ -151,7 +152,9 @@ function lift(lid: THREE.Mesh, glow: THREE.Mesh, body: THREE.Group, amount: { va
   glow.visible = amount.value > 0.001;
   glow.position.y = SEAT - 0.14;
   glow.scale.y = h + 0.5;
-  uSpill.value = smooth(h, 0.02, 0.6) * (1 - 0.8 * smooth(h, 1.4, 8)) * (1 - smooth(h, 12, 26));
+  // with the lid away the city itself lights the frame around it, the more so the lower the house lights are
+  const city = smooth(h, 8, 26);
+  uSpill.value.set(Math.max(smooth(h, 0.02, 0.6) * (1 - 0.8 * smooth(h, 1.4, 8)) * (1 - smooth(h, 12, 26)), CITY_LIGHT * city * uRise.value * (1 - uHouse.value)), LID / 2 + (12.3 - LID / 2) * city);
   uUnder.value = 1.1 * smooth(h, 0.02, 0.5) * (1 - 0.55 * smooth(h, 1, 6)) * (1 - smooth(h, 10, 26));
   body.position.y = -apart * DROP;
 }

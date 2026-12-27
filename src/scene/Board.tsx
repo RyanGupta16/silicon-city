@@ -72,7 +72,7 @@ function buildKit(gl: THREE.WebGLRenderer, few: boolean) {
   const shiny = spill(lit(gl, new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 1, roughness: 0.36 }), 0.95));
   const dull = spill(lit(gl, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.4 }), 0.75));
   const gold = spill(lit(gl, made("gold", { roughness: 0.36 }), 0.9));
-  const ink = new THREE.MeshStandardMaterial({ color: "#8f9093", roughness: 0.8 });
+  const ink = spill(new THREE.MeshStandardMaterial({ color: "#8f9093", roughness: 0.8 }));
 
   const sheet = document.createElement("canvas");
   sheet.width = CELL_W;
@@ -85,7 +85,7 @@ function buildKit(gl: THREE.WebGLRenderer, few: boolean) {
   };
   write();
   document.fonts.ready.then(write);
-  const laser = new THREE.MeshStandardMaterial({ color: "#96979b", roughness: 0.8, alphaMap: names, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const laser = spill(new THREE.MeshStandardMaterial({ color: "#96979b", roughness: 0.8, alphaMap: names, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   const marks = CHIPS.map((c, i) => {
     const w = Math.min(c.w - 2, (c.d - 2) * (CELL_W / CELL_H));
     const g = new THREE.PlaneGeometry(w, (w * CELL_H) / CELL_W).rotateX(-Math.PI / 2);

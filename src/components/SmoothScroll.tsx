@@ -10,9 +10,12 @@ let lenis: Lenis | undefined;
 export function glideTo(id: string, seconds = 3.4) {
   const to = document.getElementById(id);
   if (!to) return;
-  if (lenis) lenis.scrollTo(to, { duration: seconds, easing: (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2) });
+  if (lenis) lenis.scrollTo(to, { userData: { ride: true }, duration: seconds, easing: (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2) });
   else to.scrollIntoView();
 }
+
+// Whether such a ride is still going. (Lenis drops the mark when it arrives, and when the visitor scrolls.)
+export const riding = () => lenis?.userData.ride === true;
 
 // Global smooth scroll. Off for reduced motion, and held still while the city is being explored.
 export default function SmoothScroll() {

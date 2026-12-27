@@ -17,8 +17,10 @@ type Look = {
 export const uNight = { value: 0.6 };
 export const uDetail = { value: 1 };
 export const uHover = { value: -1 }; // the file under the pointer: all its lights go on
-export const uFocus = { value: new THREE.Vector2(-1, 0) }; // a district, and how far the others are dimmed
-export const uKind = { value: new THREE.Vector2(-1, 0) }; // the same for a language
+export const uLit = { value: new Array<number>(8).fill(0) }; // how far each district is picked out, by its place in the plan
+export const uRest = { value: 0 }; // and how far that turns the others down
+export const uAtlas = { value: 0 }; // seen as a map, every district's lamps lean toward its project's colour
+export const uKind = { value: new THREE.Vector2(-1, 0) }; // a language, and how far the others are dimmed
 export const uCity = { value: null as THREE.Texture | null };
 
 const HEAD = /* glsl */ `
@@ -34,11 +36,11 @@ const GROW = /* glsl */ `
 `;
 
 const SURFACE = /* glsl */ `
-  uniform sampler2D uCity; uniform float uRise; uniform float uTime; uniform float uNight; uniform float uDetail; uniform float uHover; uniform vec2 uFocus; uniform vec2 uKind; uniform vec3 uHues[8];
+  uniform sampler2D uCity; uniform float uRise; uniform float uTime; uniform float uNight; uniform float uDetail; uniform float uHover; uniform float uLit[8]; uniform float uRest; uniform float uAtlas; uniform vec2 uKind; uniform vec3 uHues[8];
   flat varying vec4 vSite; flat varying vec4 vData; flat varying vec3 vTint; flat varying float vBay;
   varying float vAlong; varying vec3 vPos; varying vec3 vEye; varying vec3 vNor;
   const float FLOOR = ${FLOOR};
-  vec3 sBase; vec3 sGlow; vec3 sBend; float sRough; float sMetal; float sAo; float sDone; float sChosen;
+  vec3 sBase; vec3 sGlow; vec3 sBend; float sRough; float sMetal; float sAo; float sDone; float sChosen; float sPick; vec3 sHue;
 
   float h11(float p) { p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
   float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -153,6 +155,7 @@ const SURFACE = /* glsl */ `
     float picked = step(abs(vSite.w - uHover), 0.5);
     float lit = max(l.x, picked * 1.2);
     vec3 warm = mix(vec3(1.0, 0.5, 0.18), vec3(1.0, 0.79, 0.54), l.y) * 1.2;
+    warm = mix(warm, sHue * 1.25, 0.12 * uAtlas + 0.47 * sPick);
 
     // the glass is set back: it's darker under the lintel, and each pane hangs a hair out of true
     float edge = pow(1.0 - clamp(-dot(v, vNor), 0.0, 1.0), 4.0);
@@ -174,9 +177,12 @@ const SURFACE = /* glsl */ `
   void surface() {
     int mat = int(vData.x + 0.5);
     float seed = h11(vSite.w * 0.731 + 2.17);
-    vec3 hue = uHues[int(vData.y + 0.5) % 8];
-    vec3 lampish = mix(vec3(1.0, 0.72, 0.42), hue, 0.16);
-    sChosen = max(uFocus.y * step(abs(vData.y - uFocus.x), 0.5), uKind.y * step(abs(vData.w - uKind.x), 0.5));
+    int district = int(vData.y + 0.5) % 8;
+    vec3 hue = uHues[district];
+    sHue = hue;
+    sPick = vData.y > 7.5 ? 0.0 : uLit[district]; // roads and the park belong to no one
+    vec3 lampish = mix(vec3(1.0, 0.72, 0.42), hue, 0.16 + 0.24 * uAtlas + 0.42 * sPick);
+    sChosen = max(sPick, uKind.y * step(abs(vData.w - uKind.x), 0.5));
     // the finish sweeps across the city from one corner to the other
     sDone = smoothstep(0.0, 0.16, uDetail * 1.18 - (dot(vPos.xz, vec2(0.59, 0.81)) + 14.4) / 28.8);
     vec4 around = texture2D(uCity, (vPos.xz + vNor.xz * 0.13) / ${DIE_SIZE.toFixed(1)} + 0.5);
@@ -219,15 +225,16 @@ const SURFACE = /* glsl */ `
 
     // canyons are dark at the bottom, and lamps warm what stands beside them
     sAo = 1.0 - 0.78 * smoothstep(-0.05, 1.0, (near - vPos.y) / (near * 0.9 + 0.35)) * smoothstep(0.0, 0.25, near);
-    sGlow += (sBase + 0.02) * vec3(1.0, 0.6, 0.3) * lamp * exp(-max(vPos.y, 0.0) * 7.0) * 2.4;
+    sGlow += (sBase + 0.02) * mix(vec3(1.0, 0.6, 0.3), hue, 0.3 * uAtlas + 0.5 * sPick) * (1.0 + 0.5 * uAtlas + 0.8 * sPick) * lamp * exp(-max(vPos.y, 0.0) * 7.0) * 2.4;
     // the tops of the tallest are floodlit, as a city's landmarks are, with a trace of the project's colour
     float up = vPos.y - (vSite.z - 0.3);
     float crown = vData.z * smoothstep(-0.35, 0.3, up) * step(abs(vNor.y), 0.5) * step(float(mat), 7.5);
-    sGlow += (sBase + 0.015) / (0.35 + dot(sBase, vec3(0.4))) * mix(vec3(1.0, 0.72, 0.42), hue, 0.22) * crown * 0.42 * uNight;
+    sGlow += (sBase + 0.015) / (0.35 + dot(sBase, vec3(0.4))) * mix(vec3(1.0, 0.72, 0.42), hue, 0.22 + 0.3 * uAtlas) * crown * (0.42 + 0.2 * uAtlas) * uNight;
 
-    float away = max(uFocus.y * step(0.5, abs(vData.y - uFocus.x)), uKind.y * step(0.5, abs(vData.w - uKind.x)));
-    sGlow *= 1.0 - 0.9 * away;
-    sBase *= 1.0 - 0.62 * away;
+    // The rest step back without going out: the city stays a city. A language is a chart, so there the others go lower.
+    float rest = uRest * (1.0 - sPick), other = uKind.y * step(0.5, abs(vData.w - uKind.x));
+    sGlow *= (1.0 - 0.45 * rest) * (1.0 - 0.82 * other) * (1.0 + 0.3 * uAtlas + 0.3 * sPick + 0.6 * (uKind.y - other));
+    sBase *= (1.0 - 0.3 * rest) * (1.0 - 0.5 * other);
     // unfinished: a plain model, and before it's built, a plan in the projects' colours
     if (vSite.w > -0.5) {
       vec3 model = mix(hue * 0.8, vec3(0.6, 0.585, 0.56), 0.12 + 0.62 * uRise);
@@ -242,7 +249,7 @@ const SURFACE = /* glsl */ `
 const uHues = { value: HUES.map((h) => new THREE.Color(h)) };
 
 export function cityMaterial(look: Partial<Look> = {}) {
-  const shared = { uRise, uNight, uDetail, uInverse: { value: new THREE.Matrix4() }, uTime, uCity, uHover, uFocus, uKind, uHues, ...look };
+  const shared = { uRise, uNight, uDetail, uInverse: { value: new THREE.Matrix4() }, uTime, uCity, uHover, uLit, uRest, uAtlas, uKind, uHues, ...look };
   const m = new THREE.MeshStandardMaterial({ color: "#ffffff" });
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, shared);

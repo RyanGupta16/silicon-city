@@ -1,6 +1,20 @@
 # Silicon City — progress
 
-M14 is the current state, on top of M13. Everything after those is history, and files it names may be gone.
+M15 is the current state, on top of M14 and M13. Everything after those is history, and files it names may be gone.
+
+## M15 — house lights down (2026-12-27, pushed to main)
+Ryan, on the map with a project pointed at: "this looks so bad". The board was as bright as the city, pointing put seven of
+the eight districts out, the rows faded into the circuit behind them, and eight labels said the same as the list.
+- Light: every stop says how bright the board and the package are lit (`house` in `CameraRig.tsx`, `uHouse` in
+  `materials.ts`). Around the open city they go down and the city lights its own frame (`uSpill`). The lid and the project
+  objects keep their light. The shade beside the copy now reaches the end of its lines (`Finish.tsx`).
+- Map: lower and closer, so there are lit fronts instead of roofs, and it steps back in squarer windows so nothing is cut
+  off. Each district's lamps lean toward its project's colour (`uAtlas`).
+- Pointing: list and map answer each other (`rigState.lit`). The district comes up in its colour, its name opens into a card,
+  the other names close to dots, and the rest of the city turns down a little without going out. Rows never fade.
+- Entrance (`mouth`): over the ledge instead of behind it, on phones as well.
+- Clicking the closed chip twice no longer opens whatever comes under the pointer on the way in (`riding`).
+- On large monitors (100rem × 60rem and up) the type grows with the picture.
 
 ## M14 — only what can be seen can be clicked (2026-12-27, pushed to main)
 Ryan: hovering the closed chip already found the districts under it. Fix that and every small thing like it.

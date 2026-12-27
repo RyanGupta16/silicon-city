@@ -44,6 +44,8 @@ MARK XLVII (fork) and Hughes (frontend only, TailAdmin start, backend by Hughes 
 The middle ground Ryan asked for: neon was "kiddish", the white studio was "just black and white" and felt blank.
 - Charcoal `#1f1e1e` and never navy (blue belongs to Hughes), ivory `#f6efe2`, lamp light. One muted colour per project
   (`src/content/hues.ts`) on its object, roofs, display and page. Gold metal. No glow lines.
+- The city is the lamp in the room: with the lid off, the board and the package go dark round it (`house` in
+  `CameraRig.tsx`). Pointing at one thing may turn the rest down a little, never out.
 - Nothing behind the subject may be empty: the board is a laid-out circuit (`circuit.ts`) and the sky has a horizon.
 - Realistic: real floors, windows with rooms behind them, streets, traffic, people, trees. No "random buildings", no metro.
 - Objects are instruments, not toys: if a silhouette reads as something else, redesign it (the first arc reactor looked like

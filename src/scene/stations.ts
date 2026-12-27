@@ -31,6 +31,7 @@ export const rigState = {
   layers: new Float32Array(8), // the same for the four layers of the exploded view
   camera: { x: 0, z: 0, angle: 0 }, // for the map
   hover: -1, // the district pointed at in the list
+  lit: -1, // the one picked out on the map: that one, or the one the pointer is over in the city
   kind: -1, // the language being shown
   file: -1, // the building under the pointer
   object: -1, // the project object under the pointer

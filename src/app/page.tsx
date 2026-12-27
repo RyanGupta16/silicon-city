@@ -85,13 +85,14 @@ export default function Home() {
           <p className={lead}>A payments engine, a drug-safety copilot, a satellite portal and four more, each drawn from its own source code.</p>
         </div>
         <div className={sheet}>
-          <h2 className="display text-[clamp(2.75rem,5.2vw,5.25rem)]">{n(TOTAL.lines)} lines of code, built as a city</h2>
+          <h2 className="display text-[clamp(2.75rem,5.2vw,4.5rem)]">{n(TOTAL.lines)} lines of code, built as a city</h2>
           <p className={lead}>
             Every building is one source file. <br />
             Every floor is ten lines of it.
           </p>
           <p className={more}>
-            {n(TOTAL.files)} files in seven projects, counted on {day}. In shared projects I count only the lines I wrote.
+            {n(TOTAL.files)} files in seven projects, counted on {day}. <br className="hidden wide:block" />
+            In shared projects I count only the lines I wrote.
           </p>
         </div>
         <div className={sheet}>

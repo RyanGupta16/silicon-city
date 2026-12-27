@@ -3,6 +3,7 @@
 import { Canvas, events, useFrame } from "@react-three/fiber";
 import { Children, type ReactNode, Suspense, useEffect, useState } from "react";
 import * as THREE from "three";
+import { riding } from "@/components/SmoothScroll";
 import Board from "@/scene/Board";
 import CameraRig from "@/scene/CameraRig";
 import City from "@/scene/City";
@@ -65,7 +66,8 @@ function welcome({ gl }: { gl: THREE.WebGLRenderer }) {
   gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // asking the driver holds up the page
 }
 
-const pointer: typeof events = (store) => ({ ...events(store), filter: inSight });
+// Nothing answers during the ride in, either: a second, impatient click would open whatever had come under the pointer.
+const pointer: typeof events = (store) => ({ ...events(store), filter: (hits, state) => (riding() ? [] : inSight(hits, state)) });
 
 export default function Scene({ work, onEnter, onOpen }: { work: number; onEnter: Enter; onOpen: () => void }) {
   const [small] = useState(isSmall);

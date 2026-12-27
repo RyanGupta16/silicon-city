@@ -29,7 +29,7 @@ const GRADE = /* glsl */ `
       c = mix(c, vec3(top), 1.0 - 1.0 / (0.16 * (peak - top) + 1.0));
     }
     vec2 uv = gl_FragCoord.xy / uGrade.xy;
-    float side = uGrade.x > uGrade.y ? 1.0 - smoothstep(0.2, 0.52, uv.x) : 1.0 - smoothstep(0.3, 0.6, uv.y);
+    float side = uGrade.x > uGrade.y ? 1.0 - smoothstep(0.3, 0.56, uv.x) : 1.0 - smoothstep(0.3, 0.6, uv.y);
     c /= 1.0 + side * uGrade.z * max(c.r, max(c.g, c.b)) * 7.0;
     vec2 q = uv - 0.5;
     c *= 1.0 - 0.4 * smoothstep(0.34, 0.95, length(q * vec2(1.0, 0.86)));
@@ -210,9 +210,10 @@ class Lens {
       }
       vec3 glow = textureLod(uGlow, vUv, 0.0).rgb * 0.5 + wide(1) * 0.4 + wide(3) * 0.4;
       c = 1.0 - (1.0 - c) * exp(-glow * 0.34);
-      // beside the copy the room falls into shadow, but what's in it can still be made out
-      float side = uCopy * (1.0 - smoothstep(0.12, 0.56, vUv.x));
-      c = mix(c * (1.0 - 0.66 * side), uPaper, 0.4 * side);
+      // beside the copy the room falls into shadow, right to the end of its lines (they stop at two fifths of the
+      // window, .sheet in globals.css), but what's in it can still be made out
+      float side = uCopy * (1.0 - smoothstep(0.2, 0.6, vUv.x));
+      c = mix(c * (1.0 - 0.7 * side), uPaper, 0.44 * side);
       c = mix(uPaper, c, uOpen);
       float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
       gl_FragColor = vec4(c + n / 255.0, 1.0);

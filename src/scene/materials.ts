@@ -55,12 +55,15 @@ export function lit<T extends THREE.MeshStandardMaterial>(gl: THREE.WebGLRendere
   return m;
 }
 
-// ---- Light escaping from under the lid as it opens. It falls on whatever stands just outside.
-export const uSpill = { value: 0 };
-const EDGE = 13.8; // half the lid
-export function spill<T extends THREE.MeshStandardMaterial>(m: T, more?: (shader: THREE.WebGLProgramParametersWithUniforms) => void) {
+// ---- Light escaping from under the lid as it opens, or rising from the city once the lid is away. It falls on whatever
+// stands just outside: how strong it is, and how far from the middle it starts.
+export const uSpill = { value: new THREE.Vector2(0, 13.8) };
+// The house lights: how brightly the board and the package are lit, 1 as a product in a studio, near 0 with the city as
+// the only lamp in the room. The lid and the project objects keep their own light.
+export const uHouse = { value: 1 };
+export function spill<T extends THREE.MeshStandardMaterial>(m: T, more?: (shader: THREE.WebGLProgramParametersWithUniforms) => void, dims = true) {
   m.onBeforeCompile = (shader) => {
-    shader.uniforms.uSpill = uSpill;
+    Object.assign(shader.uniforms, { uSpill, uHouse });
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt; varying vec3 vOut;").replace(
       "#include <project_vertex>",
       /* glsl */ `#include <project_vertex>
@@ -72,20 +75,21 @@ export function spill<T extends THREE.MeshStandardMaterial>(m: T, more?: (shader
         vAt = (modelMatrix * at).xyz; vOut = mat3(modelMatrix) * out_;
       }`,
     );
-    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uSpill; varying vec3 vAt; varying vec3 vOut;").replace(
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec2 uSpill; uniform float uHouse; varying vec3 vAt; varying vec3 vOut;").replace(
       "#include <emissivemap_fragment>",
       /* glsl */ `#include <emissivemap_fragment>
-      if (uSpill > 0.001) {
-        vec2 q = abs(vAt.xz) - ${EDGE.toFixed(1)};
+      if (uSpill.x > 0.001) {
+        vec2 q = abs(vAt.xz) - uSpill.y;
         float away = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
         vec2 inward = -sign(vAt.xz) * (q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
         float facing = 0.35 + 0.65 * max(0.0, dot(normalize(vOut), normalize(vec3(inward.x, 0.35, inward.y))));
-        totalEmissiveRadiance += (diffuseColor.rgb + 0.02) * vec3(1.0, 0.66, 0.36) * uSpill * facing * smoothstep(-0.6, 0.2, away) * exp(-max(away, 0.0) * 0.36) * 1.25;
+        totalEmissiveRadiance += (diffuseColor.rgb + 0.02) * vec3(1.0, 0.66, 0.36) * uSpill.x * facing * smoothstep(-0.6, 0.2, away) * exp(-max(away, 0.0) * 0.36) * 1.25;
       }`,
     );
+    if (dims) shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight = max(outgoingLight - totalEmissiveRadiance, 0.0) * uHouse + totalEmissiveRadiance;\n#include <opaque_fragment>");
     more?.(shader);
   };
-  m.customProgramCacheKey = () => `spill${more ?? ""}`; // each addition is its own program
+  m.customProgramCacheKey = () => `spill${dims}${more ?? ""}`; // each addition is its own program
   return m;
 }
 

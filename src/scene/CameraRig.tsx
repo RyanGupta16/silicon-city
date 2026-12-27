@@ -4,53 +4,56 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { uDetail, uFocus, uKind, uNight } from "./cityMaterial";
+import { uAtlas, uDetail, uKind, uLit, uNight, uRest } from "./cityMaterial";
 import { free, listen, onExplore, setFree } from "./explore";
-import { ease, uRise, uTime } from "./materials";
+import { ease, uHouse, uRise, uTime } from "./materials";
 import { DROP } from "./Package";
-import { AVENUE_X, TOWER, type Plan } from "./plan";
+import { AVENUE_X, FILES, TOWER, type Plan } from "./plan";
 import { getStops, isWide, measureStops, prefersReducedMotion, rigState } from "./stations";
 
 // The camera follows one curve through every stop. Position, aim, lens, focus, light and the lid of the processor are
-// sixteen numbers that run along it together, and their speed carries through each stop, so the picture never halts and
+// seventeen numbers that run along it together, and their speed carries through each stop, so the picture never halts and
 // restarts. It eases off at the stops that have something to read. The scroll position is where the camera should be; a
 // spring takes it there.
 
 // x y z of the camera, x y z of the point it looks at, field of view, shift right and up (to make room for copy),
 // night, how tall the buildings stand, how finished they look, the height of the lid, roll, blur away from the point
-// it looks at, and how far the package is pulled apart
+// it looks at, how far the package is pulled apart, and how bright the lights over the board are
 type Pose = number[];
-const N = 16;
+const N = 17;
 type Shot = { pose: Pose; pace: number }; // pace: speed through the stop, against the average
-type Set = { night?: number; pace?: number; rise?: number; detail?: number; lid?: number; roll?: number; blur?: number; apart?: number };
+type Set = { night?: number; pace?: number; rise?: number; detail?: number; lid?: number; roll?: number; blur?: number; apart?: number; house?: number };
 
 const OFF = 60; // the lid, out of the way
-const shot = (p: [number, number, number], t: [number, number, number], fov: number, sx: number, sy: number, { night = 0.9, pace = 0.45, rise = 1, detail = 1, lid = OFF, roll = 0, blur = 0.3, apart = 0 }: Set = {}): Shot => ({
-  pose: [...p, ...t, fov, sx, sy, night, rise, detail, lid, roll, blur, apart],
+const shot = (p: [number, number, number], t: [number, number, number], fov: number, sx: number, sy: number, { night = 0.9, pace = 0.45, rise = 1, detail = 1, lid = OFF, roll = 0, blur = 0.3, apart = 0, house = 0.4 }: Set = {}): Shot => ({
+  pose: [...p, ...t, fov, sx, sy, night, rise, detail, lid, roll, blur, apart, house],
   pace,
 });
 
-function buildShots(plan: Plan, tall: boolean): Record<string, Shot> {
+function buildShots(plan: Plan, tall: boolean, aspect: number): Record<string, Shot> {
   // on a phone the subject sits above the copy, and the camera stands further back
   const k = tall ? 1.5 : 1;
   const sx = tall ? 0 : 1;
   const up = tall ? 0.2 : 0;
   const far = tall ? 2.2 : 1;
+  // beside the list the whole city has to fit: the squarer the window, the further back and to the right it stands
+  const fit = tall ? 1 : Math.max(1, 2.05 / aspect - 0.19);
+  const over = (fit - 1) * 0.07;
   const x = AVENUE_X;
   const shots: Record<string, Shot> = {
     // the opening: a closed processor, a look along its edge as the lid lifts, then in underneath it to the city
-    hero: shot(tall ? [-34, 38, 66] : [-18, 18.5, 32], [tall ? 0.6 : 1.6, 0.2, 0.2], 31, 0.18 * sx, tall ? 0.262 : 0, { night: 0.5, rise: 0, lid: 0, blur: 0.5 }),
+    hero: shot(tall ? [-34, 38, 66] : [-18, 18.5, 32], [tall ? 0.6 : 1.6, 0.2, 0.2], 31, 0.18 * sx, tall ? 0.262 : 0, { night: 0.5, rise: 0, lid: 0, blur: 0.5, house: 0.7 }),
     seam: tall ? shot([-25, 5.4, 32], [-2, 1.4, 11], 30, 0, 0.2, { night: 0.8, rise: 0, lid: 0.62, blur: 0.8, roll: 0.03, pace: 0.6 }) : shot([-17.5, 2.7, 24.5], [-4.4, 1.05, 11.6], 27, 0.2, 0, { night: 1, rise: 0, lid: 0.62, blur: 0.8, roll: 0.05, pace: 0.6 }),
-    mouth: shot([x, 2.1, tall ? 34 : 28.5], [x, 1.55, 0], tall ? 40 : 30, 0.13 * sx, up * 0.7, { night: 1, rise: 0.95, lid: 5, blur: 0.42, pace: 0.7 }),
+    mouth: tall ? shot([x, 3.1, 21.5], [x, 1.5, 0], 44, 0, up * 0.75, { night: 1, rise: 0.95, lid: 5, blur: 0.42, pace: 0.7 }) : shot([x, 2.6, 19], [x, 1.6, 0], 40, 0.2, -0.05, { night: 1, rise: 0.95, lid: 5, blur: 0.42, pace: 0.7 }),
     avenue: shot([x, 0.72, 10.1], [x, 1.25, 0], 42, 0.12 * sx, up * 0.6, { night: 1, pace: 0.6, lid: 34, blur: 0.18 }),
     // straight up from the street, as a crane would, so no tower ever crowds the lens
     rise: shot([x, 8.4, 12.6 * k], [x, 1.1, 0.4], 37, 0.12 * sx, up, { night: 0.95, pace: 1, blur: 0.12 }),
-    index: tall ? shot([-34, 72, 66], [0, 0, 0], 34, 0, 0.29, { night: 0.85, blur: 0 }) : shot([-18, 37, 34.9], [0, 0, 0.6], 34, 0.185, -0.03, { night: 0.85, blur: 0 }),
+    index: tall ? shot([-34, 72, 66], [0, 0, 0], 34, 0, 0.29, { night: 1, blur: 0, house: 0.16 }) : shot([-14.6 * fit, 26.5 * fit, 37.8 * fit], [0, 0, 0.4], 34, 0.21 + over, -0.01, { night: 1, blur: 0, house: 0.16 }),
     // how the site is made: the whole thing drawn apart, layer by layer; then the code itself, by language
-    layers: shot([-38 * far, 21.3 * far, 51.2 * far], [0, 0.9, 0], 30, 0.17 * sx, tall ? 0.27 : 0, { night: 0.7, lid: 8.4, blur: 0.12, apart: 1 }),
-    code: shot([-14.6 * k, 38 * k, 28.4 * k], [0, 0, 0.4], 34, 0.21 * sx, up, { night: 0.8, blur: 0 }),
+    layers: shot([-38 * far, 21.3 * far, 51.2 * far], [0, 0.9, 0], 30, 0.17 * sx, tall ? 0.27 : 0, { night: 0.7, lid: 8.4, blur: 0.12, apart: 1, house: 0.75 }),
+    code: shot(tall ? [-21.9, 57, 42.6] : [-14.6 * fit, 38 * fit, 28.4 * fit], [0, 0, 0.4], 34, (0.215 + over) * sx, up, { night: 0.95, blur: 0, house: 0.16 }),
     about: shot([-9.5 * k, 6.4 * k, 8.4 * k], [TOWER.x, 1.7, TOWER.z], 30, 0.22 * sx, up, { night: 0.8, blur: 0.5 }),
-    contact: shot(tall ? [-50, 74, 88] : [-24, 34, 41], [0.6, 0, 0], 31, 0.17 * sx, tall ? 0.29 : 0.01, { night: 0.4, rise: 0, lid: 0, blur: 0.4 }),
+    contact: shot(tall ? [-50, 74, 88] : [-24, 34, 41], [0.6, 0, 0], 31, 0.17 * sx, tall ? 0.29 : 0.01, { night: 0.4, rise: 0, lid: 0, blur: 0.4, house: 0.7 }),
     "r-hero": shot([-17 * k, 9.5 * k, 22 * k], [0, 0.8, 0], 28, 0.21 * sx, up, { night: 0.85, blur: 0.4 }),
     "r-body": shot([10 * k, 31 * k, 21 * k], [0, 0, 0], 30, 0.23 * sx, up, { night: 0.7, blur: 0.4 }),
   };
@@ -70,7 +73,7 @@ function buildShots(plan: Plan, tall: boolean): Record<string, Shot> {
 type Knot = Shot & { key: string; at: number; slope: Pose };
 // Smooth channels get the average of the slopes on either side. Height, lens, shift, light and the lid get the harmonic
 // mean, which can't overshoot, so the camera never dips under a street and the lid never goes through a roof.
-const STRICT = [false, true, false, false, true, false, true, true, true, true, true, true, true, false, true, true];
+const STRICT = [false, true, false, false, true, false, true, true, true, true, true, true, true, false, true, true, true];
 function buildPath(shots: Record<string, Shot>, work: number): Knot[] {
   const knots = getStops().map((s) => {
     const key = s.key.startsWith("w-") ? `w${work}${s.key.slice(1)}` : s.key;
@@ -156,14 +159,13 @@ export default function CameraRig({ plan, work }: { plan: Plan; work: number }) 
   const pathname = usePathname();
   const camera = useThree((s) => s.camera);
   const reduced = useMemo(() => prefersReducedMotion(), []);
-  const shots = useMemo(() => ({ wide: buildShots(plan, false), tall: buildShots(plan, true) }), [plan]);
   const drive = useRef<Drive>({ path: [], s: -1, v: 0, jump: 1, arc: 0, nearest: "", loose: 0 });
 
   useEffect(() => {
     const d = drive.current;
     const measure = () => {
       measureStops();
-      d.path = buildPath(isWide() ? shots.wide : shots.tall, work);
+      d.path = buildPath(buildShots(plan, !isWide(), innerWidth / innerHeight), work);
     };
     measure();
     const watch = new ResizeObserver(measure);
@@ -173,7 +175,7 @@ export default function CameraRig({ plan, work }: { plan: Plan; work: number }) 
       watch.disconnect();
       removeEventListener("resize", measure);
     };
-  }, [shots, work, pathname]);
+  }, [plan, work, pathname]);
 
   // Exploring starts from wherever the camera is.
   useEffect(() => {
@@ -242,12 +244,12 @@ export default function CameraRig({ plan, work }: { plan: Plan; work: number }) 
       const k = 1 - Math.exp(-dt * 7);
       for (const key of ["turn", "tilt", "distance", "x", "z", "night"] as const) roam[key] += (free[key] - roam[key]) * k;
       const flat = Math.cos(roam.tilt) * roam.distance;
-      own.splice(0, N, roam.x + Math.cos(roam.turn) * flat, 0.5 + Math.sin(roam.tilt) * roam.distance, roam.z + Math.sin(roam.turn) * flat, roam.x, 0.5, roam.z, 34, 0, 0, roam.night, 1, 1, OFF, 0, 0, 0);
+      own.splice(0, N, roam.x + Math.cos(roam.turn) * flat, 0.5 + Math.sin(roam.tilt) * roam.distance, roam.z + Math.sin(roam.turn) * flat, roam.x, 0.5, roam.z, 34, 0, 0, roam.night, 1, 1, OFF, 0, 0, 0, 0.3);
       swing(now, now, own, ease(d.loose));
     }
 
     view(state.camera as THREE.PerspectiveCamera, state.size, state.pointer, dt, time, reduced || d.loose > 0);
-    report(path, here, work, reduced, d.loose);
+    report(path, here, work, reduced, d.loose, dt);
     label(plan, state.camera, state.size);
     const s = rigState.stats;
     s.last = delta * 1000;
@@ -257,7 +259,7 @@ export default function CameraRig({ plan, work }: { plan: Plan; work: number }) 
 }
 
 function view(camera: THREE.PerspectiveCamera, size: { width: number; height: number }, pointer: THREE.Vector2, dt: number, time: number, still: boolean) {
-  const [x, y, z, tx, ty, tz, fov, sx, sy, night, rise, detail, high, roll, blur, apart] = now;
+  const [x, y, z, tx, ty, tz, fov, sx, sy, night, rise, detail, high, roll, blur, apart, house] = now;
   ajar += (Number(rigState.peek && rigState.key === "hero" && !still) - ajar) * (1 - Math.exp(-dt * 6));
   const lid = high + ajar * PEEK * (1 - THREE.MathUtils.smoothstep(high, 0, 0.4));
   // the view leans a little after the pointer, and breathes when nothing moves
@@ -274,6 +276,7 @@ function view(camera: THREE.PerspectiveCamera, size: { width: number; height: nu
   camera.updateMatrixWorld();
   uNight.value = night;
   uDetail.value = detail;
+  uHouse.value = house;
   // the city only stands as tall as the lid leaves room for
   uRise.value = THREE.MathUtils.clamp(Math.min(rise, 0.1 + lid * 0.09 + 0.6 * THREE.MathUtils.smoothstep(lid, 3.9, 5)), 0, 1);
   Object.assign(rigState, { lid: Math.max(0, lid), blur, apart });
@@ -312,7 +315,7 @@ function ground(camera: THREE.Camera, x: number, y: number) {
 }
 
 // Tell the rest of the scene and the page where we are.
-function report(path: Knot[], { i, t }: Read, work: number, reduced: boolean, loose: number) {
+function report(path: Knot[], { i, t }: Read, work: number, reduced: boolean, loose: number, dt: number) {
   const a = path[i].key;
   const b = path[i + 1]?.key ?? a;
   const ra = ring(a);
@@ -326,10 +329,13 @@ function report(path: Knot[], { i, t }: Read, work: number, reduced: boolean, lo
   const named = reduced ? wide(rigState.key) : THREE.MathUtils.smoothstep(wide(a) * (1 - t) + wide(b) * t, 0.55, 0.9);
   rigState.labels = named * (1 - loose) + loose * THREE.MathUtils.smoothstep(rigState.distance, 14, 22);
   for (let k = 0; k < 8; k++) rigState.display[k] = THREE.MathUtils.smoothstep(rigState.approach[k], 0.46, 0.8) * (1 - loose);
-  // pointing at a project in the list dims the others
-  const on = rigState.hover >= 0 ? 1 : 0;
-  if (on) uFocus.value.x = rigState.hover;
-  uFocus.value.y += (on - uFocus.value.y) * 0.12;
+  // On the map, pointing at a project in the list, at its object or at any of its buildings picks out its district.
+  const { hover, object, file } = rigState;
+  rigState.lit = rigState.labels < 0.5 || rigState.explore ? -1 : hover >= 0 ? hover : object >= 0 ? object : file >= 0 ? FILES[file].district : -1;
+  const quick = 1 - Math.exp(-dt * 9);
+  uLit.value.forEach((v, k, all) => (all[k] = v + (Number(k === rigState.lit) - v) * quick));
+  uRest.value += (Number(rigState.lit >= 0) - uRest.value) * quick;
+  uAtlas.value = named * (1 - loose);
   // one language at a time lights its buildings; the last one fades out before the next comes up
   const shown = uKind.value;
   if (shown.x === rigState.kind) shown.y += (Number(shown.x >= 0) - shown.y) * 0.1;
