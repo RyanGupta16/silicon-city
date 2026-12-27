@@ -5,6 +5,7 @@ import { useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { ease, lit, RISE_GLSL, uRise, uTime } from "./materials";
 import { EXHIBIT_SCALE, PLAZA_R, type Plan } from "./plan";
+import { doorTo, type Enter } from "./pointing";
 import { printFor } from "./prints";
 import { prefersReducedMotion, rigState } from "./stations";
 
@@ -248,7 +249,7 @@ function patch(shared: Shared, kind: "solid" | "glass" | "shadow") {
 }
 
 type Site = { ready: boolean; group: THREE.Group; built: { value: number }; district: number; meshes: { model: Model; mesh: THREE.Mesh }[] };
-export default function Exhibits({ plan, few, onEnter }: { plan: Plan; few: boolean; onEnter?: (district: number) => void }) {
+export default function Exhibits({ plan, few, work, onEnter }: { plan: Plan; few: boolean; work: number; onEnter: Enter }) {
   const kit = useLoader(KitLoader, FILE);
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
@@ -313,18 +314,9 @@ export default function Exhibits({ plan, few, onEnter }: { plan: Plan; few: bool
       ))}
       {/* click targets: plain cylinders in place of the detailed meshes */}
       {plan.plazas.map((l) => (
-        <mesh
-          key={l.district}
-          visible={false}
-          position={[l.x, 1.7, l.z]}
-          onClick={(e) => {
-            e.stopPropagation();
-            onEnter?.(l.district);
-          }}
-          onPointerOver={(e) => e.pointerType !== "touch" && point(l.district)}
-          onPointerOut={() => point(-1)}
-        >
+        <mesh key={l.district} position={[l.x, 1.7, l.z]} {...doorTo(l.district, work, onEnter, true)}>
           <cylinderGeometry args={[PLAZA_R, PLAZA_R, 3.4, 12]} />
+          <meshBasicMaterial visible={false} />
         </mesh>
       ))}
     </>
@@ -334,11 +326,6 @@ export default function Exhibits({ plan, few, onEnter }: { plan: Plan; few: bool
 // An object joins the picture once the graphics driver has its shaders ready, so its arrival never holds up the page.
 function admit(sites: Site[], gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
   for (const s of sites) void gl.compileAsync(s.group, camera, scene).then(() => (s.ready = true));
-}
-
-function point(district: number) {
-  rigState.object = district;
-  document.body.style.cursor = district >= 0 ? "pointer" : "";
 }
 
 // Every object stands on a turntable that keeps its face to you, from the street or from the air.

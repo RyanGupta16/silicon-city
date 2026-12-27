@@ -4,11 +4,12 @@ import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { buildCity, buildGround, buildTower, CLOCK } from "./architecture";
-import { cityDepth, cityMap, cityMaterial, uCity, uHover } from "./cityMaterial";
+import { cityDepth, cityMap, cityMaterial, uCity } from "./cityMaterial";
 import { goTo, onExplore } from "./explore";
 import { lit, uRise } from "./materials";
 import Miniature from "./Miniature";
-import { DIE_SIZE, TOWER, type Plan } from "./plan";
+import { DIE_SIZE, FILES, TOWER, type Plan } from "./plan";
+import { clicked, type Enter, hovering, point } from "./pointing";
 import { rigState } from "./stations";
 
 // The city itself: every building in one mesh, the ground in another, and a clock tower that keeps the time in Gurugram.
@@ -104,7 +105,7 @@ function silicon(gl: THREE.WebGLRenderer) {
   return m;
 }
 
-export default function City({ plan, onEnter }: { plan: Plan; onEnter?: (district: number) => void }) {
+export default function City({ plan, work, onEnter }: { plan: Plan; work: number; onEnter: Enter }) {
   const gl = useThree((s) => s.gl);
   const kit = useMemo(() => {
     const walls = cityMaterial();
@@ -121,7 +122,6 @@ export default function City({ plan, onEnter }: { plan: Plan; onEnter?: (distric
     };
     const city = add(buildCity(plan), true);
     city.raycast = (caster, hits) => {
-      if (uRise.value < 0.5) return;
       const { file, distance } = pickFile(plan, caster.ray);
       if (file >= 0) hits.push({ distance, point: caster.ray.at(distance, new THREE.Vector3()), object: city, instanceId: file } as THREE.Intersection);
     };
@@ -153,7 +153,7 @@ export default function City({ plan, onEnter }: { plan: Plan; onEnter?: (distric
   useLayoutEffect(() => {
     uCity.value = kit.map;
     const id = setInterval(() => redraw(kit), 15_000);
-    const moved = () => hover(-1); // the city slides away from under a resting pointer
+    const moved = () => point(); // the city slides away from under a resting pointer
     addEventListener("scroll", moved, { passive: true });
     const off = onExplore(moved);
     return () => {
@@ -166,10 +166,11 @@ export default function City({ plan, onEnter }: { plan: Plan; onEnter?: (distric
   }, [kit]);
   useFrame(() => settle(kit.faces));
 
+  // Pointing at a building says which file it is. A click opens its project, or moves the camera closer while exploring.
+  const tag = (file: number) => point({ file, hand: rigState.explore || FILES[file].district !== work });
   const over = (e: ThreeEvent<PointerEvent>) => {
-    if (e.pointerType === "touch" || e.buttons) return;
     e.stopPropagation();
-    hover(e.instanceId ?? -1);
+    if (hovering(e)) tag(e.instanceId!);
   };
   return (
     <>
@@ -179,13 +180,13 @@ export default function City({ plan, onEnter }: { plan: Plan; onEnter?: (distric
             key={m.uuid}
             object={m}
             onPointerMove={over}
-            onPointerOut={() => hover(-1)}
+            onPointerOut={() => point()}
             onClick={(e: ThreeEvent<MouseEvent>) => {
               const b = plan.buildings.find((x) => x.file === e.instanceId);
-              if (!b || e.delta > 6) return;
+              if (!b || !clicked(e)) return;
               e.stopPropagation();
-              if (!rigState.explore) return onEnter?.(b.district);
-              hover(b.file);
+              if (!rigState.explore) return void (b.district !== work && onEnter(b.district));
+              tag(b.file);
               goTo(b.x + b.w / 2, b.z + b.d / 2);
             }}
           />
@@ -198,10 +199,6 @@ export default function City({ plan, onEnter }: { plan: Plan; onEnter?: (distric
   );
 }
 
-function hover(file: number) {
-  uHover.value = file;
-  rigState.file = file;
-}
 function settle(faces: THREE.Mesh[]) {
   for (const f of faces) f.visible = uRise.value > 0.585; // when the tower is up
 }

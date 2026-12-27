@@ -1,6 +1,6 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, events, useFrame } from "@react-three/fiber";
 import { Children, type ReactNode, Suspense, useEffect, useState } from "react";
 import * as THREE from "three";
 import Board from "@/scene/Board";
@@ -13,6 +13,7 @@ import { uRise } from "@/scene/materials";
 import { keepPace, meet, pace } from "@/scene/pace";
 import Package from "@/scene/Package";
 import { drawPlan } from "@/scene/plan";
+import { type Enter, inSight, point } from "@/scene/pointing";
 import { rigState } from "@/scene/stations";
 import StreetLife from "@/scene/StreetLife";
 import Studio from "@/scene/Studio";
@@ -64,24 +65,30 @@ function welcome({ gl }: { gl: THREE.WebGLRenderer }) {
   gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production"; // asking the driver holds up the page
 }
 
-export default function Scene({ work, onEnter }: { work: number; onEnter: (district: number) => void }) {
+const pointer: typeof events = (store) => ({ ...events(store), filter: inSight });
+
+export default function Scene({ work, onEnter, onOpen }: { work: number; onEnter: Enter; onOpen: () => void }) {
   const [small] = useState(isSmall);
   // The words are HTML and always at full sharpness. The picture has its edges smoothed, so it doesn't need every pixel
   // of a dense screen (and src/scene/pace.ts draws fewer still on a machine that can't keep up).
   const [dpr] = useState(() => Math.min(devicePixelRatio, 1.5));
+  const enter = (district: number) => {
+    point(); // what was clicked is about to move away
+    onEnter(district);
+  };
   return (
-    <Canvas onCreated={welcome} shadows={{ type: THREE.PCFShadowMap }} dpr={dpr} gl={{ antialias: false, alpha: false, powerPreference: "high-performance", toneMapping: THREE.CustomToneMapping }} camera={{ position: [-17, 30, 40], fov: 34 }}>
+    <Canvas onCreated={welcome} events={pointer} shadows={{ type: THREE.PCFShadowMap }} dpr={dpr} gl={{ antialias: false, alpha: false, powerPreference: "high-performance", toneMapping: THREE.CustomToneMapping }} camera={{ position: [-17, 30, 40], fov: 34 }}>
       <Accounts share={small ? 3 : 2} />
       <CameraRig plan={plan} work={work} />
       <Studio plan={plan} shadows={small ? 1024 : 4096} />
       <InTurn>
         <Board few={small} />
-        <Package />
-        <City plan={plan} onEnter={onEnter} />
+        <Package onOpen={onOpen} />
+        <City plan={plan} work={work} onEnter={enter} />
         <StreetLife plan={plan} few={small} />
-        <Displays plan={plan} onEnter={onEnter} />
+        <Displays plan={plan} work={work} onEnter={enter} />
         <Suspense fallback={null}>
-          <Exhibits plan={plan} few={small} onEnter={onEnter} />
+          <Exhibits plan={plan} few={small} work={work} onEnter={enter} />
         </Suspense>
       </InTurn>
       <Finish full={!small} />

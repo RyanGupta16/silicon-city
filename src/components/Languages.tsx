@@ -19,6 +19,7 @@ export default function Languages({ rows }: { rows: Language[] }) {
     const id = setInterval(() => {
       const here = rigState.key === "code" && !rigState.explore;
       if (here && held.current) return;
+      held.current = false;
       i = here && !still ? (i + 1) % rows.length : -1;
       show(i < 0 ? -1 : rows[i].kind);
     }, EACH);

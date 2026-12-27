@@ -1,12 +1,13 @@
 "use client";
 
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { engraving, lidGeometry, LID, LID_GLSL, passives, ringGeometry, SEAT, socketGeometry, screwGeometry, substrateGeometry } from "./chip";
 import { uCity } from "./cityMaterial";
 import { shell } from "./forms";
 import { lit, made, spill, uSpill } from "./materials";
+import { clicked, hovering, point, SOLID } from "./pointing";
 import { rigState } from "./stations";
 
 // The processor the city is inside. Its lid lifts as you scroll: first a hair's breadth, with the light escaping, then
@@ -85,7 +86,18 @@ function buildKit(gl: THREE.WebGLRenderer) {
   return { still, uAmount, lid: { geometry: lidGeometry(), material: lidMaterial(gl) }, glow: { geometry: shell(LID - 2.6, LID - 2.6, 0.8, [[0, 0], [0, 1]], { seg: 6 }), material: curtain } };
 }
 
-export default function Package() {
+// The package hides what's behind it from the pointer as well as from the eye. For the lid a box is as good as its shape.
+const box = new THREE.Box3();
+const spot = new THREE.Vector3();
+function meetLid(this: THREE.Mesh, { ray }: THREE.Raycaster, hits: THREE.Intersection[]) {
+  if (!this.visible) return;
+  if (!this.geometry.boundingBox) this.geometry.computeBoundingBox();
+  if (ray.intersectBox(box.copy(this.geometry.boundingBox!).applyMatrix4(this.matrixWorld), spot)) hits.push({ distance: spot.distanceTo(ray.origin), point: spot.clone(), object: this });
+}
+const WALLS = 2; // of the parts that stay put, the board and the frame: the rest is too low to hide anything
+const shut = () => rigState.key === "hero" && !rigState.explore; // at the start of the page, where a click opens it
+
+export default function Package({ onOpen }: { onOpen: () => void }) {
   const gl = useThree((s) => s.gl);
   const kit = useMemo(() => buildKit(gl), [gl]);
   const lid = useRef<THREE.Mesh>(null);
@@ -99,16 +111,28 @@ export default function Package() {
     [kit],
   );
   useFrame(() => lift(lid.current!, glow.current!, body.current!, kit.uAmount));
+  // Point at the closed processor and the lid stirs; click it and the page scrolls inside.
+  const door = {
+    onPointerMove(e: ThreeEvent<PointerEvent>) {
+      e.stopPropagation();
+      if (hovering(e)) point({ hand: shut(), peek: shut() });
+    },
+    onPointerOut: () => point(),
+    onClick(e: ThreeEvent<MouseEvent>) {
+      e.stopPropagation();
+      if (shut() && clicked(e)) onOpen();
+    },
+  };
 
   return (
     <>
       <group ref={body}>
         {kit.still.map(([geometry, material], i) => (
-          <mesh key={i} geometry={geometry} material={material} castShadow receiveShadow raycast={() => {}} />
+          <mesh key={i} geometry={geometry} material={material} castShadow receiveShadow {...(i < WALLS ? { name: SOLID, ...door } : { raycast: () => {} })} />
         ))}
       </group>
       <mesh ref={glow} geometry={kit.glow.geometry} material={kit.glow.material} renderOrder={3} raycast={() => {}} />
-      <mesh ref={lid} geometry={kit.lid.geometry} material={kit.lid.material} castShadow receiveShadow frustumCulled={false} raycast={() => {}} />
+      <mesh ref={lid} geometry={kit.lid.geometry} material={kit.lid.material} name={SOLID} castShadow receiveShadow frustumCulled={false} raycast={meetLid} {...door} />
     </>
   );
 }

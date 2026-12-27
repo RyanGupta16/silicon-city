@@ -56,6 +56,10 @@ const KEYS: Record<string, () => void> = {
   Escape: () => setExploring(false),
 };
 
+// How far the pointer has travelled since it went down. A turn of the city that ends where it began isn't a click.
+let travel = 0;
+export const travelled = () => travel;
+
 // Drag to turn, scroll or pinch to zoom, two fingers or the right button to slide; arrows and +/- on a keyboard.
 // `under` finds the point on the ground beneath a point on the screen.
 export function listen(el: HTMLElement, under: (x: number, y: number) => Point) {
@@ -66,13 +70,18 @@ export function listen(el: HTMLElement, under: (x: number, y: number) => Point) 
   };
   const on = new AbortController();
   const opt = { signal: on.signal };
-  el.addEventListener("pointerdown", (e) => void down.set(e.pointerId, { x: e.clientX, y: e.clientY }), opt);
+  el.addEventListener("pointerdown", (e) => {
+    if (!down.size) travel = 0;
+    down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  }, opt);
   addEventListener("pointermove", (e) => {
     const p = down.get(e.pointerId);
     if (!p) return;
+    if (e.pointerType === "mouse" && !e.buttons) return void down.delete(e.pointerId); // let go of outside the window
     const was = down.size === 2 ? grip() : null;
     const [dx, dy] = [e.clientX - p.x, e.clientY - p.y];
     Object.assign(p, { x: e.clientX, y: e.clientY });
+    travel += Math.hypot(dx, dy);
     if (was) {
       const now = grip();
       pan(now.x - was.x, now.y - was.y);
@@ -87,9 +96,14 @@ export function listen(el: HTMLElement, under: (x: number, y: number) => Point) 
     zoom(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016), under(e.clientX, e.clientY));
   }, { ...opt, passive: false });
   addEventListener("keydown", (e) => {
-    if (!KEYS[e.key] || (e.key !== "Escape" && e.target instanceof HTMLInputElement)) return;
+    // the browser's own shortcuts (zoom, back) and an open search come first
+    if (!KEYS[e.key] || e.metaKey || e.ctrlKey || e.altKey || document.querySelector("dialog[open]")) return;
+    if (e.key !== "Escape" && e.target instanceof HTMLInputElement) return;
     e.preventDefault();
     KEYS[e.key]();
   }, opt);
-  return () => on.abort();
+  return () => {
+    on.abort();
+    travel = 0;
+  };
 }

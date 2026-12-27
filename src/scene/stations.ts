@@ -13,12 +13,14 @@ export function measureStops() {
   });
 }
 
-// Shared between the canvas and the page. The camera writes everything except `hover`, `kind` and `explore`.
+// Shared between the canvas and the page. The camera writes everything except what the pointer is on
+// (pointing.ts), `peek`, `hover`, `kind` and `explore`.
 export const rigState = {
   key: "hero",
   built: false, // whether every piece of the scene is in place
   drawing: false, // whether the first picture is up: Finish.tsx waits until the shaders are ready
   lid: 0, // how high the lid is above the package, 0 when it's on
+  peek: false, // whether the pointer is on the closed lid, which lifts it a little
   distance: 60, // camera to the point it looks at, which is also what's in focus
   blur: 0, // how soft everything else is, 0 to 1
   apart: 0, // how far the package is pulled apart into its layers

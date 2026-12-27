@@ -94,8 +94,9 @@ dialog input:focus-visible { outline: none; } /* the only field in its box, with
   font-size: 0.95rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s, transform 0.15s;
 }
+.btn:active:not(:disabled) { transform: scale(0.97); }
 .btn-solid {
   background: var(--ink);
   color: var(--paper);
@@ -111,15 +112,15 @@ dialog input:focus-visible { outline: none; } /* the only field in its box, with
   background: color-mix(in srgb, var(--hue) 82%, white);
 }
 .btn-line {
-  border: 1px solid rgb(246 239 226 / 0.35);
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
 }
 .btn-line:hover {
   border-color: var(--ink);
-  background: rgb(246 239 226 / 0.06);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .link {
   text-decoration: underline;
-  text-decoration-color: rgb(246 239 226 / 0.35);
+  text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.3em;
   transition: text-decoration-color 0.15s;
@@ -173,7 +174,7 @@ dialog input:focus-visible { outline: none; } /* the only field in its box, with
 .glass, .city-map {
   background: color-mix(in srgb, var(--paper) 62%, transparent);
   backdrop-filter: blur(16px) saturate(1.3);
-  box-shadow: inset 0 0 0 1px rgb(246 239 226 / 0.09), 0 12px 32px rgb(8 8 9 / 0.32);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent), 0 12px 32px rgb(8 8 9 / 0.32);
 }
 
 /* The map in the corner, and the tag on the building under the pointer. */
@@ -190,6 +191,13 @@ dialog input:focus-visible { outline: none; } /* the only field in its box, with
   :root:not([data-explore]) .city-names { display: none; }
 }
 
+/* A photograph in place of the live city: nothing to point at. */
+[data-photo] :is(.city-names, .building-tag, .leaders) { display: none; }
+
+/* The page waits behind an open search. */
+html { scrollbar-gutter: stable; }
+html:has(dialog[open]) { overflow: hidden; }
+
 /* While the city is being explored, everything else steps aside. */
 main, header, .top-veil, .city-map { transition: opacity 0.4s, visibility 0.4s; }
 [data-explore] { overflow: hidden; touch-action: none; }
@@ -205,7 +213,7 @@ main, header, .top-veil, .city-map { transition: opacity 0.4s, visibility 0.4s; 
 }
 .lane-fire { animation: lane-fire 1.4s ease-out both; }
 @keyframes lane-fire {
-  30% { background-color: rgb(246 239 226 / 0.12); }
+  30% { background-color: color-mix(in srgb, var(--ink) 12%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) {
   .trace-packet, .lane-fire { animation: none; }
@@ -237,4 +245,19 @@ input[type="range"]::-moz-range-thumb {
 @keyframes upload-run { to { offset-distance: 100%; } }
 @media (prefers-reduced-motion: reduce) {
   .upload-dot { animation-play-state: paused; }
+}
+
+/* On paper: black on white, one section after another, without the city. */
+@media print {
+  :root { --paper: #fff; --ink: #000; --muted: #444; --accent: #000; }
+  @page { margin: 16mm; }
+  html { font-size: 10pt; }
+  #scene, header, .top-veil, .city-names, .building-tag, .leaders, .city-map, .scroll-cue, .reel-rail, .reel-line, .reel-stops, .explore-bar, .btn, iframe { display: none !important; }
+  main, main * { text-shadow: none !important; print-color-adjust: exact; }
+  main .text-muted, main .text-muted * { color: var(--muted) !important; }
+  main section, .reel-panel { display: block !important; min-height: 0 !important; padding-block: 0 1.5rem !important; }
+  .reel-frame, .reel-panel { position: static !important; height: auto !important; opacity: 1 !important; clip-path: none !important; transform: none !important; }
+  .sheet, .panel { max-width: none !important; margin: 0 !important; padding: 0 !important; background: none !important; }
+  h1, h2, h3 { break-after: avoid; }
+  article, li, dl > div { break-inside: avoid; }
 }

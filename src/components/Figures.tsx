@@ -6,8 +6,8 @@ import { CURVES, FIELDS, FUNNEL, PASS, QINI, SCORES } from "@/content/results";
 // One chart for each project that has a measured result, with its numbers underneath. The displays in the city draw the
 // same data (src/scene/screens.ts); these are for reading, for phones and for screen readers.
 
-const REST = "rgb(246 239 226 / 0.42)"; // whatever isn't the point of the chart
-const FAINT = "rgb(246 239 226 / 0.14)";
+const REST = "color-mix(in srgb, var(--ink) 42%, transparent)"; // whatever isn't the point of the chart
+const FAINT = "color-mix(in srgb, var(--ink) 14%, transparent)";
 
 function Qini() {
   return (

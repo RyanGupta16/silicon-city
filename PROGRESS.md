@@ -1,6 +1,19 @@
 # Silicon City — progress
 
-M13 is the current state. Everything after it is history, and files it names may be gone.
+M14 is the current state, on top of M13. Everything after those is history, and files it names may be gone.
+
+## M14 — only what can be seen can be clicked (2026-12-27, pushed to main)
+Ryan: hovering the closed chip already found the districts under it. Fix that and every small thing like it.
+- Pointing: one rule for the whole scene in `src/scene/pointing.ts`. Nothing answers before the first picture, through the lid
+  or the package wall, in the dark beside the copy, or while it's folded away. Tags and the hand go when the page moves on.
+  Buildings and displays show the hand; a drag never opens a page; a project's own object isn't a link on its own page.
+- The closed chip lifts its lid a little under the pointer, and a click on it (or on "Scroll to look inside") rides in.
+- Search: Enter no longer also presses the button behind the box, the page stays put behind it, Escape closes only the box,
+  the PDF downloads, "Home" goes to the top. Exploring leaves the browser's zoom keys alone.
+- If the graphics card drops the picture, the photograph stands in, and the scene is rebuilt when the card returns.
+- Security: `scripts/csp.mjs` runs after `next build` and writes a Content-Security-Policy with script hashes into every page.
+  The rules a page can't set itself are in `vercel.json`. A new outside script, frame or request has to be added there first.
+- Printing any page gives black on white with the charts.
 
 ## M13 — the closed chip, and landmarks worth stopping for (2026-12-26, local only, not pushed)
 Ryan on M12: empty behind the chip, the city should stay hidden until you scroll, a more cinematic start, the aerial view

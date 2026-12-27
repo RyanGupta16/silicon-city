@@ -9,14 +9,14 @@ import { useWebGL } from "@/lib/webgl";
 import { setExploring } from "@/scene/explore";
 
 const EXPLORE = "explore";
-type Command = { label: string; hint: string; href: string; external?: boolean };
+type Command = { label: string; hint: string; href: string; external?: boolean; file?: string };
 
 const COMMANDS: Command[] = [
   { label: "Home", hint: "the city", href: "/" },
   ...projects.map((p) => ({ label: p.title, hint: `${p.kind}: ${p.stack.join(", ")}`, href: `/work/${p.slug}/` })),
   { label: "Explore the city", hint: "look around by yourself", href: EXPLORE },
   { label: "Résumé", hint: "cv, experience, skills", href: "/resume/" },
-  { label: "Download résumé PDF", hint: "cv file", href: RESUME_PDF, external: true },
+  { label: "Download résumé PDF", hint: "cv file", href: RESUME_PDF, file: "Ryan_Gupta_Resume.pdf" },
   { label: "GitHub", hint: "code, repositories", href: profile.github, external: true },
   { label: "LinkedIn", hint: "profile", href: profile.linkedin, external: true },
   { label: "Email me", hint: profile.email, href: `mailto:${profile.email}`, external: true },
@@ -30,6 +30,7 @@ const keysHere = () => (/mac|iphone|ipad/i.test(navigator.platform) ? "⌘K" : "
 export default function Console() {
   const dialog = useRef<HTMLDialogElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const outside = useRef(false); // a press that began in the box and ended outside it isn't a wish to close it
   const webgl = useWebGL();
   const router = useRouter();
   const pathname = usePathname();
@@ -64,7 +65,10 @@ export default function Console() {
 
   const run = (c: Command) => {
     dialog.current?.close();
-    if (c.href === EXPLORE) setExploring(true);
+    if (c.href === EXPLORE) return setExploring(true);
+    if (!c.external && !c.file) setExploring(false);
+    if (c.file) Object.assign(document.createElement("a"), { href: c.href, download: c.file }).click();
+    else if (c.href === pathname) scrollTo(0, 0);
     else if (!c.external) router.push(c.href);
     else if (c.href.startsWith("mailto:")) location.href = c.href;
     else window.open(c.href, "_blank", "noopener,noreferrer");
@@ -87,7 +91,8 @@ export default function Console() {
         ref={dialog}
         aria-label="Jump to"
         data-lenis-prevent
-        onClick={(e) => e.target === dialog.current && dialog.current?.close()}
+        onPointerDown={(e) => (outside.current = e.target === dialog.current)}
+        onClick={(e) => outside.current && e.target === dialog.current && dialog.current?.close()}
         className="pointer-events-auto mx-auto mt-[12svh] w-[min(34rem,calc(100vw-2rem))] border border-ink/20 bg-paper shadow-[0_24px_60px_rgb(8_8_9/0.5)] p-0 text-ink backdrop:bg-[#0c0c0d]/60"
       >
         <div className="flex items-center gap-3 border-b border-ink/25 px-4">
@@ -104,7 +109,10 @@ export default function Console() {
                 const next = (at + (e.key === "ArrowDown" ? 1 : -1) + hits.length) % Math.max(1, hits.length);
                 setAt(next);
                 list.current?.children[next]?.scrollIntoView({ block: "nearest" });
-              } else if (e.key === "Enter" && hits[at]) run(hits[at]);
+              } else if (e.key === "Enter" && hits[at]) {
+                e.preventDefault(); // closing hands the focus back, and the same press would work the button that gets it
+                run(hits[at]);
+              }
             }}
             placeholder="Project or technology"
             aria-label="Project or technology"
@@ -115,7 +123,7 @@ export default function Console() {
             className="w-full bg-transparent py-4 text-lg outline-none placeholder:text-muted"
           />
         </div>
-        <ul ref={list} id="jump-list" role="listbox" aria-label="Places to go" className="max-h-[64svh] overflow-y-auto py-1">
+        <ul ref={list} id="jump-list" role="listbox" aria-label="Places to go" className="max-h-[64svh] overflow-y-auto overscroll-contain py-1">
           {hits.map((c, i) => (
             <li
               key={c.href}

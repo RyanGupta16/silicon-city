@@ -4,15 +4,26 @@ import Lenis from "lenis";
 import { useEffect } from "react";
 import { exploring, onExplore } from "@/scene/explore";
 
+let lenis: Lenis | undefined;
+
+// Ride to a section at the pace of a camera move. Any scroll of the visitor's own takes over.
+export function glideTo(id: string, seconds = 3.4) {
+  const to = document.getElementById(id);
+  if (!to) return;
+  if (lenis) lenis.scrollTo(to, { duration: seconds, easing: (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2) });
+  else to.scrollIntoView();
+}
+
 // Global smooth scroll. Off for reduced motion, and held still while the city is being explored.
 export default function SmoothScroll() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const lenis = new Lenis({ autoRaf: true, lerp: 0.085 });
-    const off = onExplore(() => (exploring() ? lenis.stop() : lenis.start()));
+    lenis = new Lenis({ autoRaf: true, lerp: 0.085 });
+    const off = onExplore(() => (exploring() ? lenis?.stop() : lenis?.start()));
     return () => {
       off();
-      lenis.destroy();
+      lenis?.destroy();
+      lenis = undefined;
     };
   }, []);
 

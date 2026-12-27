@@ -25,6 +25,7 @@ export default function CityMap() {
     let key = "";
     const tick = () => {
       raf = requestAnimationFrame(tick);
+      if (you.current) you.current.style.visibility = rigState.drawing ? "" : "hidden"; // no camera, no mark for it
       const { x, z, angle } = rigState.camera;
       const k = Math.min(1, 12.6 / Math.max(Math.abs(x), Math.abs(z))); // someone outside the map stands at its edge
       you.current?.setAttribute("transform", `translate(${x * k} ${z * k}) rotate(${(angle * 180) / Math.PI})`);

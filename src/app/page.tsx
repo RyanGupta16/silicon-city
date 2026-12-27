@@ -5,6 +5,7 @@ import { ExploreButton } from "@/components/Explore";
 import Languages from "@/components/Languages";
 import Legend from "@/components/Legend";
 import LocalTime from "@/components/LocalTime";
+import LookInside from "@/components/LookInside";
 import Metrics from "@/components/Metrics";
 import ProjectIndex from "@/components/ProjectIndex";
 import ProjectLinks from "@/components/ProjectLinks";
@@ -75,10 +76,7 @@ export default function Home() {
             ))}
           </dl>
         </div>
-        <p className="scroll-cue absolute bottom-8 left-0 hidden items-center gap-4 text-muted wide:flex [@media(max-height:700px)]:hidden">
-          <span aria-hidden className="relative h-9 w-px overflow-hidden bg-ink/20" />
-          Scroll to look inside
-        </p>
+        <LookInside />
       </section>
 
       <Reel stops={OPENING} height="140svh" after="rise">

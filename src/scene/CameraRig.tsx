@@ -148,6 +148,8 @@ const roam = { ...free };
 const mark = new THREE.Vector3();
 
 type Drive = { path: Knot[]; s: number; v: number; jump: number; arc: number; nearest: string; loose: number };
+const PEEK = 0.17; // how far the lid lifts under the pointer
+let ajar = 0;
 
 // `work` is the open case study, or -1.
 export default function CameraRig({ plan, work }: { plan: Plan; work: number }) {
@@ -255,7 +257,9 @@ export default function CameraRig({ plan, work }: { plan: Plan; work: number }) 
 }
 
 function view(camera: THREE.PerspectiveCamera, size: { width: number; height: number }, pointer: THREE.Vector2, dt: number, time: number, still: boolean) {
-  const [x, y, z, tx, ty, tz, fov, sx, sy, night, rise, detail, lid, roll, blur, apart] = now;
+  const [x, y, z, tx, ty, tz, fov, sx, sy, night, rise, detail, high, roll, blur, apart] = now;
+  ajar += (Number(rigState.peek && rigState.key === "hero" && !still) - ajar) * (1 - Math.exp(-dt * 6));
+  const lid = high + ajar * PEEK * (1 - THREE.MathUtils.smoothstep(high, 0, 0.4));
   // the view leans a little after the pointer, and breathes when nothing moves
   lean.lerp(still ? mark.set(0, 0, 0) : mark.set(pointer.x, pointer.y, 0), 1 - Math.exp(-dt * 2.2));
   const turn = lean.x * 0.035 + (still ? 0 : Math.sin(time * 0.16) * 0.008);

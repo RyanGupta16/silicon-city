@@ -46,7 +46,7 @@ export default function UpliftLab() {
           const rank = order.indexOf(c.id);
           const sent = rank < budget;
           const up = c.asked >= c.alone;
-          const color = !sent ? "rgb(246 239 226 / 0.35)" : up ? "var(--accent)" : "var(--alert)";
+          const color = !sent ? "color-mix(in srgb, var(--ink) 35%, transparent)" : up ? "var(--accent)" : "var(--alert)";
           return (
             <li
               key={c.id}

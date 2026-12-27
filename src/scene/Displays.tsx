@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { ease, lit, made, uRise } from "./materials";
 import { EXHIBIT_SCALE, type Plan } from "./plan";
+import { doorTo, type Enter } from "./pointing";
 import { drawScreen, SIZE, viewAt } from "./screens";
 import { isWide, prefersReducedMotion, rigState } from "./stations";
 
@@ -17,7 +18,7 @@ const SCREEN = { w: 5.3, h: 2.98, y: 4.86, z: -2.1 };
 
 type Site = { g: CanvasRenderingContext2D; texture: THREE.CanvasTexture; group: THREE.Group; stand: THREE.Group; panel: THREE.Object3D; mast: THREE.Object3D; t: number; at: number; since: number; view: number };
 
-export default function Displays({ plan, onEnter }: { plan: Plan; onEnter?: (district: number) => void }) {
+export default function Displays({ plan, work, onEnter }: { plan: Plan; work: number; onEnter: Enter }) {
   const gl = useThree((s) => s.gl);
   const still = useMemo(() => prefersReducedMotion(), []);
   const { sites, trash } = useMemo(() => {
@@ -82,14 +83,7 @@ export default function Displays({ plan, onEnter }: { plan: Plan; onEnter?: (dis
   return (
     <>
       {sites.map((s, i) => (
-        <primitive
-          key={i}
-          object={s.group}
-          onClick={(e: { stopPropagation(): void }) => {
-            e.stopPropagation();
-            onEnter?.(plan.plazas[i].district);
-          }}
-        />
+        <primitive key={i} object={s.group} {...doorTo(plan.plazas[i].district, work, onEnter, false)} />
       ))}
     </>
   );

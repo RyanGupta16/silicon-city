@@ -81,7 +81,7 @@ export function Leaders() {
   }, []);
 
   return (
-    <svg ref={root} aria-hidden className="pointer-events-none invisible fixed inset-0 h-full w-full">
+    <svg ref={root} aria-hidden className="leaders pointer-events-none invisible fixed inset-0 h-full w-full">
       {[0, 1, 2, 3].map((i) => (
         <path key={i} fill="none" stroke="var(--ink)" strokeOpacity="0.6" strokeLinejoin="round" />
       ))}

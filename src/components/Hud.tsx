@@ -25,7 +25,7 @@ export default function Hud() {
       if (key === last) return;
       last = key;
       // the first screen already says the name
-      name.current?.classList.toggle("opacity-0", key === "hero");
+      name.current?.toggleAttribute("data-away", key === "hero");
       links.forEach((x) => x.toggleAttribute("data-on", HERE[x.dataset.partOf!].test(key)));
     };
     raf = requestAnimationFrame(tick);
@@ -37,7 +37,18 @@ export default function Hud() {
       <div className="pointer-events-none fixed inset-0 z-20 text-[0.95rem] font-medium">
         <div aria-hidden data-home={path === "/" ? "" : undefined} className="top-veil absolute inset-x-0 top-0" />
         <header className="absolute inset-x-0 top-0 flex items-baseline justify-between gap-6 px-(--gutter) py-4 sm:py-6">
-          <Link ref={name} href="/" className={`${link} ${path === "/" ? "opacity-0" : ""} transition-opacity duration-500 focus-visible:opacity-100!`}>
+          <Link
+            ref={name}
+            href="/"
+            onClick={(e) => {
+              // a link to the page you're on goes nowhere by itself
+              if (path !== "/" || e.metaKey || e.ctrlKey || e.shiftKey) return;
+              e.preventDefault();
+              scrollTo(0, 0);
+            }}
+            data-away={path === "/" ? "" : undefined}
+            className={`${link} transition-opacity duration-500 focus-visible:opacity-100! data-away:pointer-events-none data-away:opacity-0`}
+          >
             Ryan Gupta
           </Link>
           <nav ref={nav} aria-label="Main" className="flex items-baseline gap-5 sm:gap-8">
